@@ -1,0 +1,23 @@
+{
+  "solix_version": "3.9.0",
+  "name": "raylib",
+  "backend": "cmake",
+  "native_profile": "release",
+  "target_triples": [
+    "x86_64-unknown-linux-gnu"
+  ],
+  "flags": [],
+  "docker_image": null,
+  "input_files": [
+    {
+      "rel_path": "CMakeLists.txt",
+      "size": 4272,
+      "mtime_ns": 1797281431704644832
+    },
+    {
+      "rel_path": "src/raylib_bridge.c",
+      "size": 940192,
+      "mtime_ns": 1797282056493895895
+    }
+  ]
+}
