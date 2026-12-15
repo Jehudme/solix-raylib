@@ -2007,6 +2007,100 @@ def emit_rust_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
     lines.append("// ===========================================================================")
 
     registration_entries: list[tuple[str, str]] = []
+    unboxed_meta: dict[str, tuple[str, list[str], str, str]] = {}
+
+    direct_raw_unboxed = {
+        "BeginDrawing": ("BeginDrawing", [], "SOLIX_ABI_VOID"),
+        "EndDrawing": ("EndDrawing", [], "SOLIX_ABI_VOID"),
+        "EndMode3D": ("EndMode3D", [], "SOLIX_ABI_VOID"),
+        "EndMode2D": ("EndMode2D", [], "SOLIX_ABI_VOID"),
+        "WindowShouldClose": ("WindowShouldClose", [], "SOLIX_ABI_BOOL"),
+        "GetFrameTime": ("GetFrameTime", [], "SOLIX_ABI_F32"),
+        "GetTime": ("GetTime", [], "SOLIX_ABI_F64"),
+        "GetFPS": ("GetFPS", [], "SOLIX_ABI_I32"),
+        "GetScreenWidth": ("GetScreenWidth", [], "SOLIX_ABI_I32"),
+        "GetScreenHeight": ("GetScreenHeight", [], "SOLIX_ABI_I32"),
+        "GetMouseX": ("GetMouseX", [], "SOLIX_ABI_I32"),
+        "GetMouseY": ("GetMouseY", [], "SOLIX_ABI_I32"),
+        "GetMouseWheelMove": ("GetMouseWheelMove", [], "SOLIX_ABI_F32"),
+        "DisableCursor": ("DisableCursor", [], "SOLIX_ABI_VOID"),
+        "EnableCursor": ("EnableCursor", [], "SOLIX_ABI_VOID"),
+        "SetTargetFPS": ("SetTargetFPS", ["SOLIX_ABI_I32"], "SOLIX_ABI_VOID"),
+        "IsKeyPressed": ("IsKeyPressed", ["SOLIX_ABI_I32"], "SOLIX_ABI_BOOL"),
+        "IsKeyDown": ("IsKeyDown", ["SOLIX_ABI_I32"], "SOLIX_ABI_BOOL"),
+        "IsKeyReleased": ("IsKeyReleased", ["SOLIX_ABI_I32"], "SOLIX_ABI_BOOL"),
+        "IsMouseButtonPressed": ("IsMouseButtonPressed", ["SOLIX_ABI_I32"], "SOLIX_ABI_BOOL"),
+        "IsMouseButtonDown": ("IsMouseButtonDown", ["SOLIX_ABI_I32"], "SOLIX_ABI_BOOL"),
+        "DrawFPS": ("DrawFPS", ["SOLIX_ABI_I32", "SOLIX_ABI_I32"], "SOLIX_ABI_VOID"),
+    }
+
+    def solix_type_to_abi_info(solix_ty: str) -> tuple[str, str, str | None, str | None]:
+        if solix_ty == "void":
+            return ("SOLIX_ABI_VOID", "void", None, None)
+        if solix_ty == "bool":
+            return ("SOLIX_ABI_BOOL", "bool", "solix_cvalue_bool({v})", "solix_cvalue_as_bool({r})")
+        if solix_ty in ("int8", "int16", "int32", "uint8", "uint16", "uint32", "char"):
+            return ("SOLIX_ABI_I32", "int32_t", "solix_cvalue_i32({v})", "solix_cvalue_as_i32({r})")
+        if solix_ty in ("int64", "uint64"):
+            return ("SOLIX_ABI_I64", "int64_t", "solix_cvalue_i64({v})", "solix_cvalue_as_i64({r})")
+        if solix_ty == "float32":
+            return ("SOLIX_ABI_F32", "float", "solix_cvalue_f64((double){v})", "(float)solix_cvalue_as_f64({r})")
+        if solix_ty == "float64":
+            return ("SOLIX_ABI_F64", "double", "solix_cvalue_f64({v})", "solix_cvalue_as_f64({r})")
+        return (
+            "SOLIX_ABI_REF",
+            "uint32_t",
+            "(({v}) == 0u ? solix_cvalue_null() : solix_cvalue_ref({v}))",
+            "solix_cvalue_as_ref({r})",
+        )
+
+    def emit_unboxed_bridge(
+        fn_name: str,
+        shim_name: str,
+        param_solix_types: list[str],
+        ret_solix_type: str,
+    ) -> None:
+        if fn_name in direct_raw_unboxed:
+            raw_c, p_abis, r_abi = direct_raw_unboxed[fn_name]
+            unboxed_meta[shim_name] = (raw_c, p_abis, r_abi, "0u")
+            return
+        if len(param_solix_types) > 21:
+            return
+        ret_abi, ret_c, _, ret_unpack = solix_type_to_abi_info(ret_solix_type)
+        p_abis: list[str] = []
+        sig_params = ["void* vm_context", "uint32_t this_ref"]
+        pack_exprs: list[str] = []
+        for idx, p_solix in enumerate(param_solix_types):
+            p_abi, p_c, p_pack, _ = solix_type_to_abi_info(p_solix)
+            p_abis.append(p_abi)
+            sig_params.append(f"{p_c} arg_{idx}")
+            assert p_pack is not None
+            pack_exprs.append(p_pack.format(v=f"arg_{idx}"))
+        unboxed_name = f"{shim_name}_unboxed"
+        lines.append(f"static {ret_c} {unboxed_name}(" + ", ".join(sig_params) + ") {")
+        lines.append("    (void)this_ref;")
+        lines.append("    SolixCValue err_val = solix_cvalue_null();")
+        if pack_exprs:
+            lines.append(
+                f"    SolixCValue c_args[{len(pack_exprs)}] = {{ {', '.join(pack_exprs)} }};"
+            )
+            call_str = f"{shim_name}(vm_context, c_args, {len(pack_exprs)}u, &err_val)"
+        else:
+            call_str = f"{shim_name}(vm_context, NULL, 0u, &err_val)"
+        if ret_abi == "SOLIX_ABI_VOID":
+            lines.append(f"    (void){call_str};")
+        else:
+            lines.append(f"    SolixCValue res_val = {call_str};")
+            assert ret_unpack is not None
+            lines.append(f"    return {ret_unpack.format(r='res_val')};")
+        lines.append("}")
+        lines.append("")
+        unboxed_meta[shim_name] = (
+            unboxed_name,
+            p_abis,
+            ret_abi,
+            "SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF",
+        )
 
     for func_obj in ir.functions:
         wrapper_name = f"{class_name}_{func_obj.name}"
@@ -2354,6 +2448,13 @@ def emit_rust_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
         lines.append("")
 
         func_name = func_obj.name
+        if not any(param.is_variadic for param in func_obj.params):
+            emit_unboxed_bridge(
+                func_name,
+                wrapper_name,
+                [param.solix_type for param in func_obj.params],
+                func_obj.solix_return_type,
+            )
         registration_entries.append((f"{package_name}::{func_name}", wrapper_name))
         registration_entries.append((func_name, wrapper_name))
 
@@ -2954,6 +3055,100 @@ def emit_c_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
     lines.append("")
 
     registration_entries: list[tuple[str, str]] = []
+    unboxed_meta: dict[str, tuple[str, list[str], str, str]] = {}
+
+    direct_raw_unboxed = {
+        "BeginDrawing": ("BeginDrawing", [], "SOLIX_ABI_VOID"),
+        "EndDrawing": ("EndDrawing", [], "SOLIX_ABI_VOID"),
+        "EndMode3D": ("EndMode3D", [], "SOLIX_ABI_VOID"),
+        "EndMode2D": ("EndMode2D", [], "SOLIX_ABI_VOID"),
+        "WindowShouldClose": ("WindowShouldClose", [], "SOLIX_ABI_BOOL"),
+        "GetFrameTime": ("GetFrameTime", [], "SOLIX_ABI_F32"),
+        "GetTime": ("GetTime", [], "SOLIX_ABI_F64"),
+        "GetFPS": ("GetFPS", [], "SOLIX_ABI_I32"),
+        "GetScreenWidth": ("GetScreenWidth", [], "SOLIX_ABI_I32"),
+        "GetScreenHeight": ("GetScreenHeight", [], "SOLIX_ABI_I32"),
+        "GetMouseX": ("GetMouseX", [], "SOLIX_ABI_I32"),
+        "GetMouseY": ("GetMouseY", [], "SOLIX_ABI_I32"),
+        "GetMouseWheelMove": ("GetMouseWheelMove", [], "SOLIX_ABI_F32"),
+        "DisableCursor": ("DisableCursor", [], "SOLIX_ABI_VOID"),
+        "EnableCursor": ("EnableCursor", [], "SOLIX_ABI_VOID"),
+        "SetTargetFPS": ("SetTargetFPS", ["SOLIX_ABI_I32"], "SOLIX_ABI_VOID"),
+        "IsKeyPressed": ("IsKeyPressed", ["SOLIX_ABI_I32"], "SOLIX_ABI_BOOL"),
+        "IsKeyDown": ("IsKeyDown", ["SOLIX_ABI_I32"], "SOLIX_ABI_BOOL"),
+        "IsKeyReleased": ("IsKeyReleased", ["SOLIX_ABI_I32"], "SOLIX_ABI_BOOL"),
+        "IsMouseButtonPressed": ("IsMouseButtonPressed", ["SOLIX_ABI_I32"], "SOLIX_ABI_BOOL"),
+        "IsMouseButtonDown": ("IsMouseButtonDown", ["SOLIX_ABI_I32"], "SOLIX_ABI_BOOL"),
+        "DrawFPS": ("DrawFPS", ["SOLIX_ABI_I32", "SOLIX_ABI_I32"], "SOLIX_ABI_VOID"),
+    }
+
+    def solix_type_to_abi_info(solix_ty: str) -> tuple[str, str, str | None, str | None]:
+        if solix_ty == "void":
+            return ("SOLIX_ABI_VOID", "void", None, None)
+        if solix_ty == "bool":
+            return ("SOLIX_ABI_BOOL", "bool", "solix_cvalue_bool({v})", "solix_cvalue_as_bool({r})")
+        if solix_ty in ("int8", "int16", "int32", "uint8", "uint16", "uint32", "char"):
+            return ("SOLIX_ABI_I32", "int32_t", "solix_cvalue_i32({v})", "solix_cvalue_as_i32({r})")
+        if solix_ty in ("int64", "uint64"):
+            return ("SOLIX_ABI_I64", "int64_t", "solix_cvalue_i64({v})", "solix_cvalue_as_i64({r})")
+        if solix_ty == "float32":
+            return ("SOLIX_ABI_F32", "float", "solix_cvalue_f64((double){v})", "(float)solix_cvalue_as_f64({r})")
+        if solix_ty == "float64":
+            return ("SOLIX_ABI_F64", "double", "solix_cvalue_f64({v})", "solix_cvalue_as_f64({r})")
+        return (
+            "SOLIX_ABI_REF",
+            "uint32_t",
+            "(({v}) == 0u ? solix_cvalue_null() : solix_cvalue_ref({v}))",
+            "solix_cvalue_as_ref({r})",
+        )
+
+    def emit_unboxed_bridge(
+        fn_name: str,
+        shim_name: str,
+        param_solix_types: list[str],
+        ret_solix_type: str,
+    ) -> None:
+        if fn_name in direct_raw_unboxed:
+            raw_c, p_abis, r_abi = direct_raw_unboxed[fn_name]
+            unboxed_meta[shim_name] = (raw_c, p_abis, r_abi, "0u")
+            return
+        if len(param_solix_types) > 21:
+            return
+        ret_abi, ret_c, _, ret_unpack = solix_type_to_abi_info(ret_solix_type)
+        p_abis: list[str] = []
+        sig_params = ["void* vm_context", "uint32_t this_ref"]
+        pack_exprs: list[str] = []
+        for idx, p_solix in enumerate(param_solix_types):
+            p_abi, p_c, p_pack, _ = solix_type_to_abi_info(p_solix)
+            p_abis.append(p_abi)
+            sig_params.append(f"{p_c} arg_{idx}")
+            assert p_pack is not None
+            pack_exprs.append(p_pack.format(v=f"arg_{idx}"))
+        unboxed_name = f"{shim_name}_unboxed"
+        lines.append(f"static {ret_c} {unboxed_name}(" + ", ".join(sig_params) + ") {")
+        lines.append("    (void)this_ref;")
+        lines.append("    SolixCValue err_val = solix_cvalue_null();")
+        if pack_exprs:
+            lines.append(
+                f"    SolixCValue c_args[{len(pack_exprs)}] = {{ {', '.join(pack_exprs)} }};"
+            )
+            call_str = f"{shim_name}(vm_context, c_args, {len(pack_exprs)}u, &err_val)"
+        else:
+            call_str = f"{shim_name}(vm_context, NULL, 0u, &err_val)"
+        if ret_abi == "SOLIX_ABI_VOID":
+            lines.append(f"    (void){call_str};")
+        else:
+            lines.append(f"    SolixCValue res_val = {call_str};")
+            assert ret_unpack is not None
+            lines.append(f"    return {ret_unpack.format(r='res_val')};")
+        lines.append("}")
+        lines.append("")
+        unboxed_meta[shim_name] = (
+            unboxed_name,
+            p_abis,
+            ret_abi,
+            "SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF",
+        )
 
     for func_obj in ir.functions:
         wrapper_name = f"{class_name}_{func_obj.name}"
@@ -3315,6 +3510,13 @@ def emit_c_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
         lines.append("")
 
         func_name = func_obj.name
+        if not any(param.is_variadic for param in func_obj.params):
+            emit_unboxed_bridge(
+                func_name,
+                wrapper_name,
+                [param.solix_type for param in func_obj.params],
+                func_obj.solix_return_type,
+            )
         registration_entries.append((f"{package_name}::{func_name}", wrapper_name))
         registration_entries.append((func_name, wrapper_name))
 
@@ -3386,6 +3588,12 @@ def emit_c_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
         "}",
         "",
     ])
+    emit_unboxed_bridge(
+        "UploadMeshQuads",
+        "Raylib_UploadMeshQuads",
+        ["Mesh", "float32[]", "float32[]", "uint8[]", "int32"],
+        "void",
+    )
     registration_entries.append((f"{package_name}::UploadMeshQuads", "Raylib_UploadMeshQuads"))
     registration_entries.append(("UploadMeshQuads", "Raylib_UploadMeshQuads"))
 
@@ -3393,45 +3601,26 @@ def emit_c_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
     lines.append("/* Native Symbol Dynamic Registration Hook                                   */")
     lines.append("/* ------------------------------------------------------------------------- */")
     lines.append("SOLIX_EXPORT_NATIVES_BEGIN()")
-    lines.append("    static const uint8_t p_i32_1[1] = { SOLIX_ABI_I32 };")
-    lines.append("    static const uint8_t p_i32_2[2] = { SOLIX_ABI_I32, SOLIX_ABI_I32 };")
 
-    unboxed_specs = {
-        "BeginDrawing": ("BeginDrawing", "NULL", "0", "SOLIX_ABI_VOID"),
-        "EndDrawing": ("EndDrawing", "NULL", "0", "SOLIX_ABI_VOID"),
-        "EndMode3D": ("EndMode3D", "NULL", "0", "SOLIX_ABI_VOID"),
-        "EndMode2D": ("EndMode2D", "NULL", "0", "SOLIX_ABI_VOID"),
-        "WindowShouldClose": ("WindowShouldClose", "NULL", "0", "SOLIX_ABI_BOOL"),
-        "GetFrameTime": ("GetFrameTime", "NULL", "0", "SOLIX_ABI_F32"),
-        "GetTime": ("GetTime", "NULL", "0", "SOLIX_ABI_F64"),
-        "GetFPS": ("GetFPS", "NULL", "0", "SOLIX_ABI_I32"),
-        "GetScreenWidth": ("GetScreenWidth", "NULL", "0", "SOLIX_ABI_I32"),
-        "GetScreenHeight": ("GetScreenHeight", "NULL", "0", "SOLIX_ABI_I32"),
-        "GetMouseX": ("GetMouseX", "NULL", "0", "SOLIX_ABI_I32"),
-        "GetMouseY": ("GetMouseY", "NULL", "0", "SOLIX_ABI_I32"),
-        "GetMouseWheelMove": ("GetMouseWheelMove", "NULL", "0", "SOLIX_ABI_F32"),
-        "DisableCursor": ("DisableCursor", "NULL", "0", "SOLIX_ABI_VOID"),
-        "EnableCursor": ("EnableCursor", "NULL", "0", "SOLIX_ABI_VOID"),
-        "SetTargetFPS": ("SetTargetFPS", "p_i32_1", "1", "SOLIX_ABI_VOID"),
-        "IsKeyPressed": ("IsKeyPressed", "p_i32_1", "1", "SOLIX_ABI_BOOL"),
-        "IsKeyDown": ("IsKeyDown", "p_i32_1", "1", "SOLIX_ABI_BOOL"),
-        "IsKeyReleased": ("IsKeyReleased", "p_i32_1", "1", "SOLIX_ABI_BOOL"),
-        "IsMouseButtonPressed": ("IsMouseButtonPressed", "p_i32_1", "1", "SOLIX_ABI_BOOL"),
-        "IsMouseButtonDown": ("IsMouseButtonDown", "p_i32_1", "1", "SOLIX_ABI_BOOL"),
-        "DrawFPS": ("DrawFPS", "p_i32_2", "2", "SOLIX_ABI_VOID"),
-    }
+    param_arrays: dict[tuple[str, ...], str] = {}
+    for _, p_abis, _, _ in unboxed_meta.values():
+        key = tuple(p_abis)
+        if key and key not in param_arrays:
+            arr_name = f"p_abi_{len(param_arrays)}"
+            param_arrays[key] = arr_name
+            lines.append(f"    static const uint8_t {arr_name}[{len(key)}] = {{ {', '.join(key)} }};")
 
     seen_symbols = set()
     for symbol_path, wrapper_fn_name in registration_entries:
         if symbol_path in seen_symbols:
             continue
         seen_symbols.add(symbol_path)
-        short_name = symbol_path.split("::")[-1]
-        if short_name in unboxed_specs:
-            c_fn, p_arr, p_cnt, ret = unboxed_specs[short_name]
+        if wrapper_fn_name in unboxed_meta:
+            c_fn, p_abis, ret_abi, flags = unboxed_meta[wrapper_fn_name]
+            p_arr = param_arrays[tuple(p_abis)] if p_abis else "NULL"
             lines.append(
                 f'    SOLIX_EXPORT_NATIVE_ABI("{symbol_path}", {wrapper_fn_name}, '
-                f'(const void*){c_fn}, {p_arr}, {p_cnt}, {ret}, 0u)'
+                f'(const void*){c_fn}, {p_arr}, {len(p_abis)}u, {ret_abi}, {flags})'
             )
         else:
             lines.append(f'    SOLIX_EXPORT_NATIVE("{symbol_path}", {wrapper_fn_name})')
