@@ -3393,13 +3393,48 @@ def emit_c_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
     lines.append("/* Native Symbol Dynamic Registration Hook                                   */")
     lines.append("/* ------------------------------------------------------------------------- */")
     lines.append("SOLIX_EXPORT_NATIVES_BEGIN()")
+    lines.append("    static const uint8_t p_i32_1[1] = { SOLIX_ABI_I32 };")
+    lines.append("    static const uint8_t p_i32_2[2] = { SOLIX_ABI_I32, SOLIX_ABI_I32 };")
+
+    unboxed_specs = {
+        "BeginDrawing": ("BeginDrawing", "NULL", "0", "SOLIX_ABI_VOID"),
+        "EndDrawing": ("EndDrawing", "NULL", "0", "SOLIX_ABI_VOID"),
+        "EndMode3D": ("EndMode3D", "NULL", "0", "SOLIX_ABI_VOID"),
+        "EndMode2D": ("EndMode2D", "NULL", "0", "SOLIX_ABI_VOID"),
+        "WindowShouldClose": ("WindowShouldClose", "NULL", "0", "SOLIX_ABI_BOOL"),
+        "GetFrameTime": ("GetFrameTime", "NULL", "0", "SOLIX_ABI_F32"),
+        "GetTime": ("GetTime", "NULL", "0", "SOLIX_ABI_F64"),
+        "GetFPS": ("GetFPS", "NULL", "0", "SOLIX_ABI_I32"),
+        "GetScreenWidth": ("GetScreenWidth", "NULL", "0", "SOLIX_ABI_I32"),
+        "GetScreenHeight": ("GetScreenHeight", "NULL", "0", "SOLIX_ABI_I32"),
+        "GetMouseX": ("GetMouseX", "NULL", "0", "SOLIX_ABI_I32"),
+        "GetMouseY": ("GetMouseY", "NULL", "0", "SOLIX_ABI_I32"),
+        "GetMouseWheelMove": ("GetMouseWheelMove", "NULL", "0", "SOLIX_ABI_F32"),
+        "DisableCursor": ("DisableCursor", "NULL", "0", "SOLIX_ABI_VOID"),
+        "EnableCursor": ("EnableCursor", "NULL", "0", "SOLIX_ABI_VOID"),
+        "SetTargetFPS": ("SetTargetFPS", "p_i32_1", "1", "SOLIX_ABI_VOID"),
+        "IsKeyPressed": ("IsKeyPressed", "p_i32_1", "1", "SOLIX_ABI_BOOL"),
+        "IsKeyDown": ("IsKeyDown", "p_i32_1", "1", "SOLIX_ABI_BOOL"),
+        "IsKeyReleased": ("IsKeyReleased", "p_i32_1", "1", "SOLIX_ABI_BOOL"),
+        "IsMouseButtonPressed": ("IsMouseButtonPressed", "p_i32_1", "1", "SOLIX_ABI_BOOL"),
+        "IsMouseButtonDown": ("IsMouseButtonDown", "p_i32_1", "1", "SOLIX_ABI_BOOL"),
+        "DrawFPS": ("DrawFPS", "p_i32_2", "2", "SOLIX_ABI_VOID"),
+    }
 
     seen_symbols = set()
     for symbol_path, wrapper_fn_name in registration_entries:
         if symbol_path in seen_symbols:
             continue
         seen_symbols.add(symbol_path)
-        lines.append(f'    SOLIX_EXPORT_NATIVE("{symbol_path}", {wrapper_fn_name})')
+        short_name = symbol_path.split("::")[-1]
+        if short_name in unboxed_specs:
+            c_fn, p_arr, p_cnt, ret = unboxed_specs[short_name]
+            lines.append(
+                f'    SOLIX_EXPORT_NATIVE_ABI("{symbol_path}", {wrapper_fn_name}, '
+                f'(const void*){c_fn}, {p_arr}, {p_cnt}, {ret}, 0u)'
+            )
+        else:
+            lines.append(f'    SOLIX_EXPORT_NATIVE("{symbol_path}", {wrapper_fn_name})')
 
     lines.append("SOLIX_EXPORT_NATIVES_END()")
     lines.append("")
