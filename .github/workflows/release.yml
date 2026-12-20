@@ -206,9 +206,11 @@ jobs:
           TAG_VER="${TAG_NAME#v}"
           OUT_ASSET="raylib-${TAG_VER}-release.slxp"
           python3 - <<'PY'
+          import hashlib
           import os
           import zipfile
           from pathlib import Path
+          import yaml
 
           inputs = Path(os.environ["RUNNER_TEMP"]) / "release-inputs"
           src_slxp = inputs / "raylib-linux-slxp" / "raylib.slxp"
@@ -225,13 +227,38 @@ jobs:
               if p.is_file():
                   additions[f"bin/aarch64-apple-darwin/{p.name}"] = p
 
+          platform_map = {
+              "bin/x86_64-unknown-linux-gnu/": "linux-x86_64",
+              "bin/x86_64-pc-windows-msvc/": "windows-x86_64",
+              "bin/aarch64-apple-darwin/": "macos-aarch64",
+              "bin/x86_64-apple-darwin/": "macos-x86_64",
+          }
+
           with zipfile.ZipFile(src_slxp, "r") as zin, zipfile.ZipFile(out_slxp, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+              raw_files: dict[str, bytes] = {}
               for info in zin.infolist():
-                  if info.filename in additions:
+                  if info.filename in additions or info.filename == "manifest.yaml":
                       continue
-                  zout.writestr(info, zin.read(info.filename))
+                  data = zin.read(info.filename)
+                  raw_files[info.filename] = data
+                  zout.writestr(info, data)
               for arcname, fpath in additions.items():
-                  zout.write(fpath, arcname=arcname)
+                  data = fpath.read_bytes()
+                  raw_files[arcname] = data
+                  zout.writestr(arcname, data)
+
+              meta = yaml.safe_load(zin.read("manifest.yaml").decode("utf-8"))
+              checksums: dict[str, str] = {}
+              platforms: list[str] = []
+              for arcname, data in sorted(raw_files.items()):
+                  if arcname.endswith((".so", ".dll", ".dylib")):
+                      checksums[arcname] = hashlib.sha256(data).hexdigest()
+                      for prefix, plat in platform_map.items():
+                          if arcname.startswith(prefix) and plat not in platforms:
+                              platforms.append(plat)
+              meta["supported_platforms"] = platforms
+              meta["native_library_checksums"] = checksums
+              zout.writestr("manifest.yaml", yaml.safe_dump(meta, sort_keys=False).encode("utf-8"))
           PY
           echo "=== Merged archive contents ==="
           unzip -l "$OUT_ASSET"
