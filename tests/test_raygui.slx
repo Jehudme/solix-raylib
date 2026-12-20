@@ -1,0 +1,297 @@
+import raylib.*;
+
+public class TestRaygui {
+    public static int32 run_all_tests() {
+        if (!TestRaygui::test_constants_and_enums()) {
+            return 1;
+        }
+        if (!TestRaygui::test_structs()) {
+            return 2;
+        }
+        if (!TestRaygui::test_state_and_style_headless()) {
+            return 3;
+        }
+        if (!TestRaygui::test_widgets_in_window()) {
+            return 4;
+        }
+        return 0;
+    }
+
+    public static bool test_constants_and_enums() {
+        if (RAYGUI_VERSION_MAJOR != 5 || RAYGUI_VERSION_MINOR != 0 || RAYGUI_VERSION_PATCH != 0) {
+            return false;
+        }
+        if (!TextIsEqual(RAYGUI_VERSION, "5.0")) {
+            return false;
+        }
+        if (RAYGUI_ICON_SIZE != 16 || RAYGUI_ICON_MAX_ICONS != 512 || RAYGUI_ICON_DATA_ELEMENTS != 8) {
+            return false;
+        }
+        if (RAYGUI_MAX_CONTROLS != 16 || RAYGUI_MAX_PROPS_BASE != 16 || RAYGUI_MAX_PROPS_EXTENDED != 8) {
+            return false;
+        }
+
+        // Verify all 21 raygui enums
+        if (GuiResult::RESULT_NONE != 0 || GuiResult::RESULT_TAB_CLOSE != 4) { return false; }
+        if (GuiState::STATE_NORMAL != 0 || GuiState::STATE_FOCUSED != 1 || GuiState::STATE_PRESSED != 2 || GuiState::STATE_DISABLED != 3) { return false; }
+        if (GuiTextAlignment::TEXT_ALIGN_LEFT != 0 || GuiTextAlignment::TEXT_ALIGN_CENTER != 1 || GuiTextAlignment::TEXT_ALIGN_RIGHT != 2) { return false; }
+        if (GuiTextAlignmentVertical::TEXT_ALIGN_TOP != 0 || GuiTextAlignmentVertical::TEXT_ALIGN_MIDDLE != 1 || GuiTextAlignmentVertical::TEXT_ALIGN_BOTTOM != 2) { return false; }
+        if (GuiTextWrapMode::TEXT_WRAP_NONE != 0 || GuiTextWrapMode::TEXT_WRAP_WORD != 2) { return false; }
+        if (GuiControl::DEFAULT != 0 || GuiControl::BUTTON != 2 || GuiControl::TEXTBOX != 9 || GuiControl::STATUSBAR != 15) { return false; }
+        if (GuiControlProperty::BORDER_COLOR_NORMAL != 0 || GuiControlProperty::BASEPROP16 != 15) { return false; }
+        if (GuiDefaultProperty::TEXT_SIZE != 16 || GuiDefaultProperty::EXTPROP08 != 23) { return false; }
+        if (GuiToggleProperty::GROUP_PADDING != 16 || GuiToggleProperty::GROUP_WIDTH_FULL != 17) { return false; }
+        if (GuiSliderProperty::SLIDER_WIDTH != 16 || GuiSliderProperty::SLIDER_PADDING != 17) { return false; }
+        if (GuiProgressBarProperty::PROGRESS_PADDING != 16 || GuiProgressBarProperty::PROGRESS_SIDE != 17) { return false; }
+        if (GuiScrollBarProperty::ARROWS_SIZE != 16 || GuiScrollBarProperty::SCROLL_SPEED != 21) { return false; }
+        if (GuiCheckBoxProperty::CHECK_PADDING != 16) { return false; }
+        if (GuiComboBoxProperty::COMBO_BUTTON_WIDTH != 16 || GuiComboBoxProperty::COMBO_BUTTON_SPACING != 17) { return false; }
+        if (GuiDropdownBoxProperty::ARROW_PADDING != 16 || GuiDropdownBoxProperty::DROPDOWN_ROLL_UP != 19) { return false; }
+        if (GuiTextBoxProperty::TEXT_READONLY != 16) { return false; }
+        if (GuiValueBoxProperty::SPINNER_BUTTON_WIDTH != 16 || GuiValueBoxProperty::SPINNER_BUTTON_SPACING != 17) { return false; }
+        if (GuiTabBarProperty::TAB_ITEMS_WIDTH != 16 || GuiTabBarProperty::TAB_LINE_SIDE != 18) { return false; }
+        if (GuiListViewProperty::LIST_ITEMS_HEIGHT != 16 || GuiListViewProperty::LIST_ITEMS_BORDER_WIDTH != 21) { return false; }
+        if (GuiColorPickerProperty::COLOR_SELECTOR_SIZE != 16 || GuiColorPickerProperty::HUEBAR_SELECTOR_OVERFLOW != 20) { return false; }
+        if (GuiIconName::ICON_NONE != 0 || GuiIconName::ICON_FILETYPE_ICON != 256) { return false; }
+        return true;
+    }
+
+    public static bool test_structs() {
+        GuiStyleProp prop_default = new GuiStyleProp();
+        if (prop_default.controlId != (uint16)0 || prop_default.propertyId != (uint16)0 || prop_default.propertyValue != 0) {
+            return false;
+        }
+        GuiStyleProp prop = new GuiStyleProp((uint16)GuiControl::BUTTON, (uint16)GuiControlProperty::BORDER_WIDTH, 2);
+        if (prop.controlId != (uint16)GuiControl::BUTTON || prop.propertyId != (uint16)GuiControlProperty::BORDER_WIDTH || prop.propertyValue != 2) {
+            return false;
+        }
+        return true;
+    }
+
+    public static bool test_state_and_style_headless() {
+        // Lock / unlock
+        if (GuiIsLocked()) {
+            return false;
+        }
+        GuiLock();
+        if (!GuiIsLocked()) {
+            return false;
+        }
+        GuiUnlock();
+        if (GuiIsLocked()) {
+            return false;
+        }
+
+        // State enable / disable / set / get
+        if (GuiGetState() != GuiState::STATE_NORMAL) {
+            return false;
+        }
+        GuiSetState(GuiState::STATE_FOCUSED);
+        if (GuiGetState() != GuiState::STATE_FOCUSED) {
+            return false;
+        }
+        GuiSetState(GuiState::STATE_NORMAL);
+        GuiDisable();
+        if (GuiGetState() != GuiState::STATE_DISABLED) {
+            return false;
+        }
+        GuiEnable();
+        if (GuiGetState() != GuiState::STATE_NORMAL) {
+            return false;
+        }
+
+        // Alpha & icon scale
+        GuiSetAlpha((float32)0.75);
+        GuiSetAlpha((float32)1.0);
+        GuiSetIconScale(2);
+        GuiSetIconScale(1);
+
+        // Icons & Tooltip
+        uint64 icons_ptr = GuiGetIcons();
+        if (icons_ptr == (uint64)0) {
+            return false;
+        }
+        string icon_label = GuiIconText(GuiIconName::ICON_OK_TICK, "Save");
+        if (TextLength(icon_label) == (uint32)0) {
+            return false;
+        }
+        GuiEnableTooltip();
+        GuiSetTooltip("Tooltip smoke test");
+        GuiDisableTooltip();
+        GuiSetTooltip("");
+        return true;
+    }
+
+    public static bool test_widgets_in_window() {
+        SetConfigFlags(ConfigFlags::FLAG_WINDOW_HIDDEN);
+        InitWindow(640, 480, "Solix Raygui Test");
+        if (!IsWindowReady()) {
+            CloseWindow();
+            return false;
+        }
+
+        GuiLoadStyleDefault();
+
+        // Style get / set (requires active window/default font in raygui 5.0)
+        GuiSetStyle(GuiControl::DEFAULT, GuiDefaultProperty::TEXT_SIZE, 20);
+        if (GuiGetStyle(GuiControl::DEFAULT, GuiDefaultProperty::TEXT_SIZE) != 20) {
+            CloseWindow();
+            return false;
+        }
+        GuiSetStyle(GuiControl::BUTTON, GuiControlProperty::BORDER_WIDTH, 3);
+        if (GuiGetStyle(GuiControl::BUTTON, GuiControlProperty::BORDER_WIDTH) != 3) {
+            CloseWindow();
+            return false;
+        }
+        GuiLoadStyleDefault();
+        Font gui_font = GuiGetFont();
+        if (gui_font == null) {
+            CloseWindow();
+            return false;
+        }
+        GuiSetFont(gui_font);
+
+        if (GuiGetTextWidth("Hello") <= 0) {
+            CloseWindow();
+            return false;
+        }
+
+        bool ok = true;
+        BeginDrawing();
+        ClearBackground(Color::RAYWHITE);
+
+        Rectangle box = new Rectangle(10, 10, 160, 28);
+        GuiWindowBox(new Rectangle(0, 0, 640, 480), "Window");
+        GuiGroupBox(new Rectangle(10, 40, 200, 100), "Group");
+        GuiLine(box, "Line");
+        GuiPanel(new Rectangle(10, 150, 200, 80), "Panel");
+        GuiLabel(box, "Label");
+        GuiButton(box, "Button");
+        GuiLabelButton(box, "LabelButton");
+        GuiStatusBar(box, "Status");
+        GuiDummyRec(box, "Dummy");
+
+        // Mutable struct pointers: Vector2*, Rectangle*, Color*, Vector3*
+        Vector2 scroll = new Vector2(0, 0);
+        Rectangle view = new Rectangle(0, 0, 0, 0);
+        GuiScrollPanel(new Rectangle(10, 10, 200, 120), "Scroll", new Rectangle(0, 0, 400, 400), scroll, view);
+        if (view.width <= (float32)0.0 || view.height <= (float32)0.0) {
+            ok = false;
+        }
+
+        Vector2 mouse_cell = new Vector2(-1, -1);
+        GuiGrid(new Rectangle(10, 10, 100, 100), "Grid", (float32)20.0, 2, mouse_cell);
+
+        Color picker_color = Color::RED;
+        GuiColorPicker(new Rectangle(10, 10, 120, 120), "Color", picker_color);
+        GuiColorPanel(new Rectangle(10, 10, 120, 120), "Panel", picker_color);
+
+        Vector3 hsv = new Vector3((float32)120.0, (float32)0.5, (float32)0.8);
+        GuiColorPickerHSV(new Rectangle(10, 10, 120, 120), "HSV", hsv);
+        GuiColorPanelHSV(new Rectangle(10, 10, 120, 120), "HSVPanel", hsv);
+
+        // Mutable bool* arrays
+        bool[] toggle_state = new bool[1];
+        toggle_state[0] = true;
+        GuiToggle(box, "Toggle", toggle_state);
+        if (!toggle_state[0]) {
+            ok = false;
+        }
+
+        bool[] checked_state = new bool[1];
+        checked_state[0] = true;
+        GuiCheckBox(box, "Check", checked_state);
+        if (!checked_state[0]) {
+            ok = false;
+        }
+
+        // Mutable int32* arrays
+        int32[] active_idx = new int32[1];
+        active_idx[0] = 1;
+        GuiToggleGroup(box, "A;B;C", active_idx);
+        GuiToggleSlider(box, "X;Y", active_idx);
+        GuiComboBox(box, "One;Two;Three", active_idx);
+        GuiDropdownBox(box, "One;Two;Three", active_idx, false);
+        int32[] spin_val = new int32[1];
+        spin_val[0] = 5;
+        GuiSpinner(box, "Spin", spin_val, 0, 10, false);
+        GuiValueBox(box, "Val", spin_val, 0, 10, false);
+        if (spin_val[0] != 5) {
+            ok = false;
+        }
+
+        // Mutable float32* arrays
+        float32[] slider_val = new float32[1];
+        slider_val[0] = (float32)0.5;
+        GuiSlider(box, "L", "R", slider_val, (float32)0.0, (float32)1.0);
+        GuiSliderBar(box, "L", "R", slider_val, (float32)0.0, (float32)1.0);
+        GuiProgressBar(box, "L", "R", slider_val, (float32)0.0, (float32)1.0);
+        GuiColorBarAlpha(box, "A", slider_val);
+        GuiColorBarHue(box, "H", slider_val);
+        if (slider_val[0] < (float32)0.49 || slider_val[0] > (float32)0.51) {
+            ok = false;
+        }
+
+        // Mutable char* text buffers (string[] writeback)
+        string[] text_buf = new string[1];
+        text_buf[0] = "Hello";
+        GuiTextBox(box, text_buf, 64, false);
+        if (!TextIsEqual(text_buf[0], "Hello")) {
+            ok = false;
+        }
+
+        // Verify buffer capacity clamping & writeback on GuiTextBox
+        string[] trunc_buf = new string[1];
+        trunc_buf[0] = "ABCDEFGH";
+        GuiTextBox(box, trunc_buf, 4, false);
+        if (!TextIsEqual(trunc_buf[0], "ABC")) {
+            ok = false;
+        }
+
+        // GuiValueBoxFloat mutable text + float buffer
+        string[] ftext_buf = new string[1];
+        ftext_buf[0] = "3.5";
+        float32[] fval = new float32[1];
+        fval[0] = (float32)3.5;
+        GuiValueBoxFloat(box, "Float", ftext_buf, fval, false);
+        if (!TextIsEqual(ftext_buf[0], "3.5")) {
+            ok = false;
+        }
+
+        // GuiListView / GuiListViewEx / GuiTabBar / GuiTabBarEx
+        string[] items = new string[3];
+        items[0] = "First";
+        items[1] = "Second";
+        items[2] = "Third";
+        int32[] scroll_idx = new int32[1];
+        scroll_idx[0] = 0;
+        int32[] list_active = new int32[1];
+        list_active[0] = 0;
+        int32[] list_focus = new int32[1];
+        list_focus[0] = -1;
+        GuiListView(new Rectangle(10, 10, 160, 120), "One;Two;Three", scroll_idx, list_active);
+        GuiListViewEx(new Rectangle(10, 10, 160, 120), items, 3, scroll_idx, list_active, list_focus);
+        GuiTabBar(new Rectangle(10, 10, 240, 24), "Tab1;Tab2;Tab3", scroll_idx, list_active);
+        GuiTabBarEx(new Rectangle(10, 10, 240, 24), items, 3, scroll_idx, list_active, list_focus);
+
+        // GuiMessageBox & GuiTextInputBox (string[] + int32[] + bool[])
+        int32[] btn_active = new int32[1];
+        btn_active[0] = 0;
+        GuiMessageBox(new Rectangle(40, 40, 240, 120), "Title", "Message", "OK;Cancel", btn_active);
+
+        string[] input_buf = new string[1];
+        input_buf[0] = "secret";
+        bool[] secret_view = new bool[1];
+        secret_view[0] = true;
+        GuiTextInputBox(new Rectangle(40, 40, 240, 160), "Input", "Enter", input_buf, 32, "OK;Cancel", btn_active, secret_view);
+        if (!TextIsEqual(input_buf[0], "secret")) {
+            ok = false;
+        }
+
+        GuiDrawIcon(GuiIconName::ICON_OK_TICK, 10, 10, 1, Color::BLACK);
+
+        EndDrawing();
+        CloseWindow();
+        return ok;
+    }
+}

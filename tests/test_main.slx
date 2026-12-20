@@ -302,6 +302,10 @@ public class TestRunner {
         if (mod_res != 0) {
             return 700 + mod_res;
         }
+        mod_res = TestRaygui::run_all_tests();
+        if (mod_res != 0) {
+            return 800 + mod_res;
+        }
         return 0;
     }
 }

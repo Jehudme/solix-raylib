@@ -227,6 +227,64 @@ const string RL_DEFAULT_SHADER_SAMPLER2D_NAME_TEXTURE1 = "texture1";
 /// texture2 (texture slot active 2)
 const string RL_DEFAULT_SHADER_SAMPLER2D_NAME_TEXTURE2 = "texture2";
 const float32 EPSILON = (float32)1e-06;
+const int32 RAYGUI_VERSION_MAJOR = 5;
+const int32 RAYGUI_VERSION_MINOR = 0;
+const int32 RAYGUI_VERSION_PATCH = 0;
+const string RAYGUI_VERSION = "5.0";
+const int32 SCROLLBAR_LEFT_SIDE = 0;
+const int32 SCROLLBAR_RIGHT_SIDE = 1;
+/// Size of icons in pixels (squared)
+const int32 RAYGUI_ICON_SIZE = 16;
+/// Maximum number of icons
+const int32 RAYGUI_ICON_MAX_ICONS = 512;
+/// Maximum number of icons to back in font atlas
+const int32 RAYGUI_ICON_MAX_FONT_BACKED = 257;
+/// Maximum length of icon name id
+const int32 RAYGUI_ICON_MAX_NAME_LENGTH = 32;
+/// Padding between backed icons in font atlas
+const int32 RAYGUI_ICON_FONT_ATLAS_PADDING = 1;
+const int32 RAYGUI_ICON_DATA_ELEMENTS = 8;
+/// Maximum number of controls
+const int32 RAYGUI_MAX_CONTROLS = 16;
+/// Maximum number of base properties
+const int32 RAYGUI_MAX_PROPS_BASE = 16;
+/// Maximum number of extended properties
+const int32 RAYGUI_MAX_PROPS_EXTENDED = 8;
+const int32 KEY_RIGHT = 262;
+const int32 KEY_LEFT = 263;
+const int32 KEY_DOWN = 264;
+const int32 KEY_UP = 265;
+const int32 KEY_BACKSPACE = 259;
+const int32 KEY_ENTER = 257;
+const int32 RAYGUI_WINDOWBOX_STATUSBAR_HEIGHT = 24;
+const int32 RAYGUI_WINDOWBOX_CLOSEBUTTON_HEIGHT = 18;
+const int32 RAYGUI_GROUPBOX_LINE_THICK = 1;
+const int32 RAYGUI_LINE_MARGIN_TEXT = 12;
+const int32 RAYGUI_LINE_TEXT_PADDING = 4;
+const int32 RAYGUI_PANEL_BORDER_WIDTH = 1;
+const int32 RAYGUI_MIN_SCROLLBAR_WIDTH = 40;
+const int32 RAYGUI_MIN_SCROLLBAR_HEIGHT = 40;
+const int32 RAYGUI_MIN_MOUSE_WHEEL_SPEED = 20;
+const int32 RAYGUI_TOGGLEGROUP_MAX_ITEM_TEXT_SIZE = 256;
+/// Frames to wait for autocursor movement
+const int32 RAYGUI_TEXTBOX_AUTO_CURSOR_COOLDOWN = 20;
+/// Frames delay for autocursor movement
+const int32 RAYGUI_TEXTBOX_AUTO_CURSOR_DELAY = 1;
+const int32 RAYGUI_VALUEBOX_MAX_CHARS = 32;
+const int32 RAYGUI_COLORBARALPHA_CHECKED_SIZE = 10;
+const int32 RAYGUI_MESSAGEBOX_BUTTON_HEIGHT = 24;
+const int32 RAYGUI_MESSAGEBOX_BUTTON_PADDING = 12;
+const int32 RAYGUI_TEXTINPUTBOX_BUTTON_HEIGHT = 24;
+const int32 RAYGUI_TEXTINPUTBOX_BUTTON_PADDING = 12;
+const int32 RAYGUI_TEXTINPUTBOX_HEIGHT = 26;
+const float32 RAYGUI_GRID_ALPHA = (float32)0.15;
+const int32 MAX_LINE_BUFFER_SIZE = 256;
+const int32 RAYGUI_ICON_TEXT_PADDING = 4;
+const int32 RAYGUI_MAX_TEXT_LINES = 128;
+const int32 RAYGUI_TEXTSPLIT_MAX_ITEMS = 128;
+/// WARNING: Max expected size for all concat items
+const int32 RAYGUI_TEXTSPLIT_MAX_TEXT_SIZE = 1024;
+const int32 RAYGUI_TEXTFORMAT_MAX_SIZE = 256;
 
 // ===========================================================================
 // Enums & Bitflags
@@ -1197,6 +1255,503 @@ public enum rlFramebufferAttachTextureType {
 public enum rlCullMode {
     RL_CULL_FACE_FRONT = 0,
     RL_CULL_FACE_BACK = 1
+}
+
+/// Gui control result
+public enum GuiResult {
+    RESULT_NONE = 0,
+    RESULT_PRESSED = 1,
+    RESULT_CHANGED = 2,
+    /// GuiTabBar(), tab close request
+    RESULT_TAB_CLOSE = 4
+}
+
+/// Gui control state
+public enum GuiState {
+    STATE_NORMAL = 0,
+    STATE_FOCUSED = 1,
+    STATE_PRESSED = 2,
+    STATE_DISABLED = 3
+}
+
+/// Gui control text alignment
+public enum GuiTextAlignment {
+    TEXT_ALIGN_LEFT = 0,
+    TEXT_ALIGN_CENTER = 1,
+    TEXT_ALIGN_RIGHT = 2
+}
+
+/// Gui control text alignment vertical
+public enum GuiTextAlignmentVertical {
+    TEXT_ALIGN_TOP = 0,
+    TEXT_ALIGN_MIDDLE = 1,
+    TEXT_ALIGN_BOTTOM = 2
+}
+
+/// Gui control text wrap mode
+public enum GuiTextWrapMode {
+    TEXT_WRAP_NONE = 0,
+    TEXT_WRAP_CHAR = 1,
+    TEXT_WRAP_WORD = 2
+}
+
+/// Gui controls
+public enum GuiControl {
+    DEFAULT = 0,
+    /// Used also for: LABELBUTTON
+    LABEL = 1,
+    BUTTON = 2,
+    /// Used also for: TOGGLEGROUP
+    TOGGLE = 3,
+    /// Used also for: SLIDERBAR, TOGGLESLIDER
+    SLIDER = 4,
+    PROGRESSBAR = 5,
+    CHECKBOX = 6,
+    COMBOBOX = 7,
+    DROPDOWNBOX = 8,
+    /// Used also for: TEXTBOXMULTI
+    TEXTBOX = 9,
+    VALUEBOX = 10,
+    TABBAR = 11,
+    LISTVIEW = 12,
+    COLORPICKER = 13,
+    SCROLLBAR = 14,
+    STATUSBAR = 15
+}
+
+/// Controls BASE properties for every control (RAYGUI_MAX_PROPS_BASE = 16)
+public enum GuiControlProperty {
+    /// Control border color in STATE_NORMAL
+    BORDER_COLOR_NORMAL = 0,
+    /// Control base color in STATE_NORMAL
+    BASE_COLOR_NORMAL = 1,
+    /// Control text color in STATE_NORMAL
+    TEXT_COLOR_NORMAL = 2,
+    /// Control border color in STATE_FOCUSED
+    BORDER_COLOR_FOCUSED = 3,
+    /// Control base color in STATE_FOCUSED
+    BASE_COLOR_FOCUSED = 4,
+    /// Control text color in STATE_FOCUSED
+    TEXT_COLOR_FOCUSED = 5,
+    /// Control border color in STATE_PRESSED
+    BORDER_COLOR_PRESSED = 6,
+    /// Control base color in STATE_PRESSED
+    BASE_COLOR_PRESSED = 7,
+    /// Control text color in STATE_PRESSED
+    TEXT_COLOR_PRESSED = 8,
+    /// Control border color in STATE_DISABLED
+    BORDER_COLOR_DISABLED = 9,
+    /// Control base color in STATE_DISABLED
+    BASE_COLOR_DISABLED = 10,
+    /// Control text color in STATE_DISABLED
+    TEXT_COLOR_DISABLED = 11,
+    /// Control border size, 0 for no border
+    BORDER_WIDTH = 12,
+    /// Control text padding, not considering border
+    TEXT_PADDING = 13,
+    /// Control text horizontal alignment inside control text bound (after border and padding): 0-Left, 1-Center, 2-Right
+    TEXT_ALIGNMENT = 14,
+    /// Not used yet...
+    BASEPROP16 = 15
+}
+
+/// DEFAULT control, extended properties
+public enum GuiDefaultProperty {
+    /// Text size (glyphs max height)
+    TEXT_SIZE = 16,
+    /// Text spacing between glyphs
+    TEXT_SPACING = 17,
+    /// Line control color
+    LINE_COLOR = 18,
+    /// Background color
+    BACKGROUND_COLOR = 19,
+    /// Text spacing between lines
+    TEXT_LINE_SPACING = 20,
+    /// Text vertical alignment inside text bounds (after border and padding): 0-Top, 1-Middle, 2-Bottom
+    TEXT_ALIGNMENT_VERTICAL = 21,
+    /// Text wrap-mode inside text bounds
+    TEXT_WRAP_MODE = 22,
+    /// Not used yet...
+    EXTPROP08 = 23
+}
+
+/// Toggle/ToggleGroup
+public enum GuiToggleProperty {
+    /// ToggleGroup separation between toggles
+    GROUP_PADDING = 16,
+    /// ToggleGroup bounds width considers all items: 0-Width per item, 1-Full width
+    GROUP_WIDTH_FULL = 17
+}
+
+/// Slider/SliderBar
+public enum GuiSliderProperty {
+    /// Slider size of internal bar
+    SLIDER_WIDTH = 16,
+    /// Slider/SliderBar internal bar padding
+    SLIDER_PADDING = 17
+}
+
+/// ProgressBar
+public enum GuiProgressBarProperty {
+    /// ProgressBar internal padding
+    PROGRESS_PADDING = 16,
+    /// ProgressBar increment side: 0-Left->Right, 1-Right->Left
+    PROGRESS_SIDE = 17
+}
+
+/// ScrollBar
+public enum GuiScrollBarProperty {
+    /// ScrollBar arrows size
+    ARROWS_SIZE = 16,
+    /// ScrollBar arrows visible
+    ARROWS_VISIBLE = 17,
+    /// ScrollBar slider internal padding
+    SCROLL_SLIDER_PADDING = 18,
+    /// ScrollBar slider size
+    SCROLL_SLIDER_SIZE = 19,
+    /// ScrollBar scroll padding from arrows
+    SCROLL_PADDING = 20,
+    /// ScrollBar scrolling speed
+    SCROLL_SPEED = 21
+}
+
+/// CheckBox
+public enum GuiCheckBoxProperty {
+    /// CheckBox internal check padding
+    CHECK_PADDING = 16
+}
+
+/// ComboBox
+public enum GuiComboBoxProperty {
+    /// ComboBox right button width
+    COMBO_BUTTON_WIDTH = 16,
+    /// ComboBox button separation
+    COMBO_BUTTON_SPACING = 17
+}
+
+/// DropdownBox
+public enum GuiDropdownBoxProperty {
+    /// DropdownBox arrow separation from border and items
+    ARROW_PADDING = 16,
+    /// DropdownBox items separation
+    DROPDOWN_ITEMS_SPACING = 17,
+    /// DropdownBox arrow hidden
+    DROPDOWN_ARROW_HIDDEN = 18,
+    /// DropdownBox roll up flag: 0-Roll down, 1-Roll up
+    DROPDOWN_ROLL_UP = 19
+}
+
+/// TextBox/TextBoxMulti/ValueBox/Spinner
+public enum GuiTextBoxProperty {
+    /// TextBox in read-only mode: 0-Text editable, 1-Text read-only
+    TEXT_READONLY = 16
+}
+
+/// ValueBox/Spinner
+public enum GuiValueBoxProperty {
+    /// Spinner left/right buttons width
+    SPINNER_BUTTON_WIDTH = 16,
+    /// Spinner buttons separation
+    SPINNER_BUTTON_SPACING = 17
+}
+
+/// TabBar
+public enum GuiTabBarProperty {
+    /// TabBar tab items width
+    TAB_ITEMS_WIDTH = 16,
+    /// TabBar tab close button: 0-Not shown, 1-Shown
+    TAB_CLOSE_BUTTON = 17,
+    /// TabBar tabs side: 0-Bottom, 1-Top
+    TAB_LINE_SIDE = 18
+}
+
+public enum GuiListViewProperty {
+    /// ListView items height
+    LIST_ITEMS_HEIGHT = 16,
+    /// ListView items separation
+    LIST_ITEMS_SPACING = 17,
+    /// ListView scrollbar size (usually width)
+    SCROLLBAR_WIDTH = 18,
+    /// ListView scrollbar side: 0-Left side, 1-Right Side
+    SCROLLBAR_SIDE = 19,
+    /// ListView items border enabled in normal state
+    LIST_ITEMS_BORDER_NORMAL = 20,
+    /// ListView items border width
+    LIST_ITEMS_BORDER_WIDTH = 21
+}
+
+/// ColorPicker
+public enum GuiColorPickerProperty {
+    /// ColorPicker selector square size
+    COLOR_SELECTOR_SIZE = 16,
+    /// ColorPicker right hue bar width
+    HUEBAR_WIDTH = 17,
+    /// ColorPicker right hue bar separation from panel
+    HUEBAR_PADDING = 18,
+    /// ColorPicker right hue bar selector height
+    HUEBAR_SELECTOR_HEIGHT = 19,
+    /// ColorPicker right hue bar selector overflow
+    HUEBAR_SELECTOR_OVERFLOW = 20
+}
+
+public enum GuiIconName {
+    ICON_NONE = 0,
+    ICON_FOLDER_FILE_OPEN = 1,
+    ICON_FILE_SAVE_CLASSIC = 2,
+    ICON_FOLDER_OPEN = 3,
+    ICON_FOLDER_SAVE = 4,
+    ICON_FILE_OPEN = 5,
+    ICON_FILE_SAVE = 6,
+    ICON_FILE_EXPORT = 7,
+    ICON_FILE_ADD = 8,
+    ICON_FILE_DELETE = 9,
+    ICON_FILETYPE_TEXT = 10,
+    ICON_FILETYPE_AUDIO = 11,
+    ICON_FILETYPE_IMAGE = 12,
+    ICON_FILETYPE_PLAY = 13,
+    ICON_FILETYPE_VIDEO = 14,
+    ICON_FILETYPE_INFO = 15,
+    ICON_FILE_COPY = 16,
+    ICON_FILE_CUT = 17,
+    ICON_FILE_PASTE = 18,
+    ICON_CURSOR_HAND = 19,
+    ICON_CURSOR_POINTER = 20,
+    ICON_CURSOR_CLASSIC = 21,
+    ICON_PENCIL = 22,
+    ICON_PENCIL_BIG = 23,
+    ICON_BRUSH_CLASSIC = 24,
+    ICON_BRUSH_PAINTER = 25,
+    ICON_WATER_DROP = 26,
+    ICON_COLOR_PICKER = 27,
+    ICON_RUBBER = 28,
+    ICON_COLOR_BUCKET = 29,
+    ICON_TEXT_T = 30,
+    ICON_TEXT_A = 31,
+    ICON_SCALE = 32,
+    ICON_RESIZE = 33,
+    ICON_FILTER_POINT = 34,
+    ICON_FILTER_BILINEAR = 35,
+    ICON_CROP = 36,
+    ICON_CROP_ALPHA = 37,
+    ICON_SQUARE_TOGGLE = 38,
+    ICON_SYMMETRY = 39,
+    ICON_SYMMETRY_HORIZONTAL = 40,
+    ICON_SYMMETRY_VERTICAL = 41,
+    ICON_LENS = 42,
+    ICON_LENS_BIG = 43,
+    ICON_EYE_ON = 44,
+    ICON_EYE_OFF = 45,
+    ICON_FILTER_TOP = 46,
+    ICON_FILTER = 47,
+    ICON_TARGET_POINT = 48,
+    ICON_TARGET_SMALL = 49,
+    ICON_TARGET_BIG = 50,
+    ICON_TARGET_MOVE = 51,
+    ICON_CURSOR_MOVE = 52,
+    ICON_CURSOR_SCALE = 53,
+    ICON_CURSOR_SCALE_RIGHT = 54,
+    ICON_CURSOR_SCALE_LEFT = 55,
+    ICON_UNDO = 56,
+    ICON_REDO = 57,
+    ICON_REREDO = 58,
+    ICON_MUTATE = 59,
+    ICON_ROTATE = 60,
+    ICON_REPEAT = 61,
+    ICON_SHUFFLE = 62,
+    ICON_EMPTYBOX = 63,
+    ICON_TARGET = 64,
+    ICON_TARGET_SMALL_FILL = 65,
+    ICON_TARGET_BIG_FILL = 66,
+    ICON_TARGET_MOVE_FILL = 67,
+    ICON_CURSOR_MOVE_FILL = 68,
+    ICON_CURSOR_SCALE_FILL = 69,
+    ICON_CURSOR_SCALE_RIGHT_FILL = 70,
+    ICON_CURSOR_SCALE_LEFT_FILL = 71,
+    ICON_UNDO_FILL = 72,
+    ICON_REDO_FILL = 73,
+    ICON_REREDO_FILL = 74,
+    ICON_MUTATE_FILL = 75,
+    ICON_ROTATE_FILL = 76,
+    ICON_REPEAT_FILL = 77,
+    ICON_SHUFFLE_FILL = 78,
+    ICON_EMPTYBOX_SMALL = 79,
+    ICON_BOX = 80,
+    ICON_BOX_TOP = 81,
+    ICON_BOX_TOP_RIGHT = 82,
+    ICON_BOX_RIGHT = 83,
+    ICON_BOX_BOTTOM_RIGHT = 84,
+    ICON_BOX_BOTTOM = 85,
+    ICON_BOX_BOTTOM_LEFT = 86,
+    ICON_BOX_LEFT = 87,
+    ICON_BOX_TOP_LEFT = 88,
+    ICON_BOX_CENTER = 89,
+    ICON_BOX_CIRCLE_MASK = 90,
+    ICON_POT = 91,
+    ICON_ALPHA_MULTIPLY = 92,
+    ICON_ALPHA_CLEAR = 93,
+    ICON_DITHERING = 94,
+    ICON_MIPMAPS = 95,
+    ICON_BOX_GRID = 96,
+    ICON_GRID = 97,
+    ICON_BOX_CORNERS_SMALL = 98,
+    ICON_BOX_CORNERS_BIG = 99,
+    ICON_FOUR_BOXES = 100,
+    ICON_GRID_FILL = 101,
+    ICON_BOX_MULTISIZE = 102,
+    ICON_ZOOM_SMALL = 103,
+    ICON_ZOOM_MEDIUM = 104,
+    ICON_ZOOM_BIG = 105,
+    ICON_ZOOM_ALL = 106,
+    ICON_ZOOM_CENTER = 107,
+    ICON_BOX_DOTS_SMALL = 108,
+    ICON_BOX_DOTS_BIG = 109,
+    ICON_BOX_CONCENTRIC = 110,
+    ICON_BOX_GRID_BIG = 111,
+    ICON_OK_TICK = 112,
+    ICON_CROSS = 113,
+    ICON_ARROW_LEFT = 114,
+    ICON_ARROW_RIGHT = 115,
+    ICON_ARROW_DOWN = 116,
+    ICON_ARROW_UP = 117,
+    ICON_ARROW_LEFT_FILL = 118,
+    ICON_ARROW_RIGHT_FILL = 119,
+    ICON_ARROW_DOWN_FILL = 120,
+    ICON_ARROW_UP_FILL = 121,
+    ICON_AUDIO = 122,
+    ICON_FX = 123,
+    ICON_WAVE = 124,
+    ICON_WAVE_SINUS = 125,
+    ICON_WAVE_SQUARE = 126,
+    ICON_WAVE_TRIANGULAR = 127,
+    ICON_CROSS_SMALL = 128,
+    ICON_PLAYER_PREVIOUS = 129,
+    ICON_PLAYER_PLAY_BACK = 130,
+    ICON_PLAYER_PLAY = 131,
+    ICON_PLAYER_PAUSE = 132,
+    ICON_PLAYER_STOP = 133,
+    ICON_PLAYER_NEXT = 134,
+    ICON_PLAYER_RECORD = 135,
+    ICON_MAGNET = 136,
+    ICON_LOCK_CLOSE = 137,
+    ICON_LOCK_OPEN = 138,
+    ICON_CLOCK = 139,
+    ICON_TOOLS = 140,
+    ICON_GEAR = 141,
+    ICON_GEAR_BIG = 142,
+    ICON_BIN = 143,
+    ICON_HAND_POINTER = 144,
+    ICON_LASER = 145,
+    ICON_COIN = 146,
+    ICON_EXPLOSION = 147,
+    ICON_1UP = 148,
+    ICON_PLAYER = 149,
+    ICON_PLAYER_JUMP = 150,
+    ICON_KEY = 151,
+    ICON_DEMON = 152,
+    ICON_TEXT_POPUP = 153,
+    ICON_GEAR_EX = 154,
+    ICON_CRACK = 155,
+    ICON_CRACK_POINTS = 156,
+    ICON_STAR = 157,
+    ICON_DOOR = 158,
+    ICON_EXIT = 159,
+    ICON_MODE_2D = 160,
+    ICON_MODE_3D = 161,
+    ICON_CUBE = 162,
+    ICON_CUBE_FACE_TOP = 163,
+    ICON_CUBE_FACE_LEFT = 164,
+    ICON_CUBE_FACE_FRONT = 165,
+    ICON_CUBE_FACE_BOTTOM = 166,
+    ICON_CUBE_FACE_RIGHT = 167,
+    ICON_CUBE_FACE_BACK = 168,
+    ICON_CAMERA = 169,
+    ICON_SPECIAL = 170,
+    ICON_LINK_NET = 171,
+    ICON_LINK_BOXES = 172,
+    ICON_LINK_MULTI = 173,
+    ICON_LINK = 174,
+    ICON_LINK_BROKE = 175,
+    ICON_TEXT_NOTES = 176,
+    ICON_NOTEBOOK = 177,
+    ICON_SUITCASE = 178,
+    ICON_SUITCASE_ZIP = 179,
+    ICON_MAILBOX = 180,
+    ICON_MONITOR = 181,
+    ICON_PRINTER = 182,
+    ICON_PHOTO_CAMERA = 183,
+    ICON_PHOTO_CAMERA_FLASH = 184,
+    ICON_HOUSE = 185,
+    ICON_HEART = 186,
+    ICON_CORNER = 187,
+    ICON_VERTICAL_BARS = 188,
+    ICON_VERTICAL_BARS_FILL = 189,
+    ICON_LIFE_BARS = 190,
+    ICON_INFO = 191,
+    ICON_CROSSLINE = 192,
+    ICON_HELP = 193,
+    ICON_FILETYPE_ALPHA = 194,
+    ICON_FILETYPE_HOME = 195,
+    ICON_LAYERS_VISIBLE = 196,
+    ICON_LAYERS = 197,
+    ICON_WINDOW = 198,
+    ICON_HIDPI = 199,
+    ICON_FILETYPE_BINARY = 200,
+    ICON_HEX = 201,
+    ICON_SHIELD = 202,
+    ICON_FILE_NEW = 203,
+    ICON_FOLDER_ADD = 204,
+    ICON_ALARM = 205,
+    ICON_CPU = 206,
+    ICON_ROM = 207,
+    ICON_STEP_OVER = 208,
+    ICON_STEP_INTO = 209,
+    ICON_STEP_OUT = 210,
+    ICON_RESTART = 211,
+    ICON_BREAKPOINT_ON = 212,
+    ICON_BREAKPOINT_OFF = 213,
+    ICON_BURGER_MENU = 214,
+    ICON_CASE_SENSITIVE = 215,
+    ICON_REG_EXP = 216,
+    ICON_FOLDER = 217,
+    ICON_FILE = 218,
+    ICON_SAND_TIMER = 219,
+    ICON_WARNING = 220,
+    ICON_HELP_BOX = 221,
+    ICON_INFO_BOX = 222,
+    ICON_PRIORITY = 223,
+    ICON_LAYERS_ISO = 224,
+    ICON_LAYERS2 = 225,
+    ICON_MLAYERS = 226,
+    ICON_MAPS = 227,
+    ICON_HOT = 228,
+    ICON_LABEL = 229,
+    ICON_NAME_ID = 230,
+    ICON_SLICING = 231,
+    ICON_MANUAL_CONTROL = 232,
+    ICON_COLLISION = 233,
+    ICON_CIRCLE_ADD = 234,
+    ICON_CIRCLE_ADD_FILL = 235,
+    ICON_CIRCLE_WARNING = 236,
+    ICON_CIRCLE_WARNING_FILL = 237,
+    ICON_BOX_MORE = 238,
+    ICON_BOX_MORE_FILL = 239,
+    ICON_BOX_MINUS = 240,
+    ICON_BOX_MINUS_FILL = 241,
+    ICON_UNION = 242,
+    ICON_INTERSECTION = 243,
+    ICON_DIFFERENCE = 244,
+    ICON_SPHERE = 245,
+    ICON_CYLINDER = 246,
+    ICON_CONE = 247,
+    ICON_ELLIPSOID = 248,
+    ICON_CAPSULE = 249,
+    ICON_FILETYPE_FONT = 250,
+    ICON_FILETYPE_3D = 251,
+    ICON_FILETYPE_CODE_XML = 252,
+    ICON_FILETYPE_CODE_C = 253,
+    ICON_FILETYPE_CODE_PYTHON = 254,
+    ICON_FILETYPE_CODE_JS = 255,
+    ICON_FILETYPE_ICON = 256
 }
 
 // ===========================================================================
@@ -3023,6 +3578,28 @@ public class float16 {
     }
 }
 
+/// NOTE: Used when exporting style as code for convenience
+public class GuiStyleProp {
+    /// Control identifier
+    public uint16 controlId;
+    /// Property identifier
+    public uint16 propertyId;
+    /// Property value
+    public int32 propertyValue;
+
+    public GuiStyleProp() {
+        this.controlId = (uint16)0;
+        this.propertyId = (uint16)0;
+        this.propertyValue = 0;
+    }
+
+    public GuiStyleProp(uint16 init_controlId, uint16 init_propertyId, int32 init_propertyValue) {
+        this.controlId = init_controlId;
+        this.propertyId = init_propertyId;
+        this.propertyValue = init_propertyValue;
+    }
+}
+
 // ===========================================================================
 // Type Aliases
 // ===========================================================================
@@ -4752,6 +5329,128 @@ public native Quaternion QuaternionTransform(Quaternion q, Matrix mat);
 public native int32 QuaternionEquals(Quaternion p, Quaternion q);
 public native Matrix MatrixCompose(Vector3 translation, Quaternion rotation, Vector3 scale);
 public native void MatrixDecompose(Matrix mat, Vector3 translation, Quaternion rotation, Vector3 scale);
+/// Enable gui controls (global state)
+public native void GuiEnable();
+/// Disable gui controls (global state)
+public native void GuiDisable();
+/// Lock gui controls (global state)
+public native void GuiLock();
+/// Unlock gui controls (global state)
+public native void GuiUnlock();
+/// Check if gui is locked (global state)
+public native bool GuiIsLocked();
+/// Set gui controls alpha (global state), alpha goes from 0.0f to 1.0f
+public native void GuiSetAlpha(float32 alpha);
+/// Set gui state (global state)
+public native void GuiSetState(int32 state);
+/// Get gui state (global state)
+public native int32 GuiGetState();
+/// Set gui custom font (global state)
+public native void GuiSetFont(Font font);
+/// Get gui custom font (global state)
+public native Font GuiGetFont();
+/// Set one style property
+public native void GuiSetStyle(int32 control, int32 property, int32 value);
+/// Get one style property
+public native int32 GuiGetStyle(int32 control, int32 property);
+/// Load style file over global style variable (.rgs)
+public native void GuiLoadStyle(string fileName);
+/// Load style from memory (binary only)
+public native void GuiLoadStyleFromMemory(uint8[] fileData, int32 dataSize);
+/// Load style default over global style
+public native void GuiLoadStyleDefault();
+/// Enable gui tooltips (global state)
+public native void GuiEnableTooltip();
+/// Disable gui tooltips (global state)
+public native void GuiDisableTooltip();
+/// Set tooltip string
+public native void GuiSetTooltip(string tooltip);
+/// Get text with icon id prepended (if supported)
+public native string GuiIconText(int32 iconId, string text);
+/// Set default icon drawing size
+public native void GuiSetIconScale(int32 scale);
+/// Get raygui icons data pointer
+public native uint64 GuiGetIcons();
+/// Load raygui icons file (.rgi) into internal icons data
+public native uint64 GuiLoadIcons(string fileName, bool loadIconsName);
+/// Load raygui icons file (.rgi) from memory into internal icons data
+public native uint64 GuiLoadIconsFromMemory(uint8[] fileData, int32 dataSize, bool loadIconsName);
+/// Draw icon using pixel size at specified position
+public native void GuiDrawIcon(int32 iconId, int32 posX, int32 posY, int32 pixelSize, Color color);
+/// Get text width considering gui style and icon size (if required)
+public native int32 GuiGetTextWidth(string text);
+/// Window Box control, shows a window that can be closed
+public native int32 GuiWindowBox(Rectangle bounds, string title);
+/// Group Box control with text name
+public native int32 GuiGroupBox(Rectangle bounds, string text);
+/// Line separator control, could contain text
+public native int32 GuiLine(Rectangle bounds, string text);
+/// Panel control, useful to group controls
+public native int32 GuiPanel(Rectangle bounds, string text);
+/// Scroll Panel control
+public native int32 GuiScrollPanel(Rectangle bounds, string text, Rectangle content, Vector2 scroll, Rectangle view);
+/// Label control
+public native int32 GuiLabel(Rectangle bounds, string text);
+/// Button control, returns true when clicked
+public native int32 GuiButton(Rectangle bounds, string text);
+/// Label button control, returns true when clicked
+public native int32 GuiLabelButton(Rectangle bounds, string text);
+/// Toggle Button control
+public native int32 GuiToggle(Rectangle bounds, string text, bool[] active);
+/// Toggle Group control
+public native int32 GuiToggleGroup(Rectangle bounds, string text, int32[] active);
+/// Toggle Slider control
+public native int32 GuiToggleSlider(Rectangle bounds, string text, int32[] active);
+/// Check Box control, returns true when active
+public native int32 GuiCheckBox(Rectangle bounds, string text, bool[] checked);
+/// Combo Box control
+public native int32 GuiComboBox(Rectangle bounds, string text, int32[] active);
+/// Dropdown Box control
+public native int32 GuiDropdownBox(Rectangle bounds, string text, int32[] active, bool editMode);
+/// Spinner control
+public native int32 GuiSpinner(Rectangle bounds, string text, int32[] value, int32 minValue, int32 maxValue, bool editMode);
+/// Value Box control, updates input text with numbers
+public native int32 GuiValueBox(Rectangle bounds, string text, int32[] value, int32 minValue, int32 maxValue, bool editMode);
+/// Value box control for float values
+public native int32 GuiValueBoxFloat(Rectangle bounds, string text, string[] textValue, float32[] value, bool editMode);
+/// Text Box control, updates input text
+public native int32 GuiTextBox(Rectangle bounds, string[] text, int32 textSize, bool editMode);
+/// Slider control
+public native int32 GuiSlider(Rectangle bounds, string textLeft, string textRight, float32[] value, float32 minValue, float32 maxValue);
+/// Slider Bar control
+public native int32 GuiSliderBar(Rectangle bounds, string textLeft, string textRight, float32[] value, float32 minValue, float32 maxValue);
+/// Progress Bar control
+public native int32 GuiProgressBar(Rectangle bounds, string textLeft, string textRight, float32[] value, float32 minValue, float32 maxValue);
+/// Status Bar control, shows info text
+public native int32 GuiStatusBar(Rectangle bounds, string text);
+/// Dummy control for placeholders
+public native int32 GuiDummyRec(Rectangle bounds, string text);
+/// Grid control
+public native int32 GuiGrid(Rectangle bounds, string text, float32 spacing, int32 subdivs, Vector2 mouseCell);
+/// List View control
+public native int32 GuiListView(Rectangle bounds, string text, int32[] scrollIndex, int32[] active);
+/// List View control, using text entries list and returning focus entry
+public native int32 GuiListViewEx(Rectangle bounds, string[] text, int32 count, int32[] scrollIndex, int32[] active, int32[] focus);
+/// Tab Bar control
+public native int32 GuiTabBar(Rectangle bounds, string text, int32[] hscroll, int32[] active);
+/// Tab Bar control, using text entries list and returning focus entry
+public native int32 GuiTabBarEx(Rectangle bounds, string[] text, int32 count, int32[] hscroll, int32[] active, int32[] focus);
+/// Message Box control, displays a message
+public native int32 GuiMessageBox(Rectangle bounds, string title, string message, string btnText, int32[] btnActive);
+/// Text Input Box control, ask for text, supports secret
+public native int32 GuiTextInputBox(Rectangle bounds, string title, string message, string[] text, int32 textSize, string btnText, int32[] btnActive, bool[] secretViewActive);
+/// Color Picker control, includes Color bar controls
+public native int32 GuiColorPicker(Rectangle bounds, string text, Color color);
+/// Color Panel control
+public native int32 GuiColorPanel(Rectangle bounds, string text, Color color);
+/// Color Bar Alpha control
+public native int32 GuiColorBarAlpha(Rectangle bounds, string text, float32[] alpha);
+/// Color Bar Hue control
+public native int32 GuiColorBarHue(Rectangle bounds, string text, float32[] value);
+/// Color Picker control, using Hue-Saturation-Value color data, includes Color bar controls
+public native int32 GuiColorPickerHSV(Rectangle bounds, string text, Vector3 colorHsv);
+/// Color Panel control, using Hue-Saturation-Value color data
+public native int32 GuiColorPanelHSV(Rectangle bounds, string text, Vector3 colorHsv);
 public native void UploadMeshQuads(Mesh mesh, float32[] vertices, float32[] texcoords, uint8[] colors, int32 vertexCount);
 
 // ===========================================================================

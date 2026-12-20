@@ -31,6 +31,7 @@ def main() -> None:
     api_schema_path = api_directory / "raylib_api.json"
     rlgl_schema_path = api_directory / "rlgl_api.json"
     raymath_schema_path = api_directory / "raymath_api.json"
+    raygui_schema_path = api_directory / "raygui_api.json"
     natives_raylib_directory = project_root / "natives" / "raylib"
 
     print("=== [pre_compile] CMake Configuration & rlparser Extraction ===")
@@ -60,7 +61,12 @@ def main() -> None:
         label="cmake-extract-api-json",
     )
 
-    for required_schema in (api_schema_path, rlgl_schema_path, raymath_schema_path):
+    for required_schema in (
+        api_schema_path,
+        rlgl_schema_path,
+        raymath_schema_path,
+        raygui_schema_path,
+    ):
         if not required_schema.is_file():
             raise SystemExit(
                 f"Expected generated API JSON schema not found at '{required_schema}'"
@@ -75,9 +81,11 @@ def main() -> None:
             str(api_schema_path),
             str(rlgl_schema_path),
             str(raymath_schema_path),
+            str(raygui_schema_path),
             "--define-guard",
             "RLAPI",
             "RMAPI",
+            "RAYGUIAPI",
             "--out-slx",
             str(project_root / "src" / "raylib.slx"),
             "--out-c",

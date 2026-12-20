@@ -5,10 +5,14 @@ endif()
 project(solix_raylib_vendor C)
 
 set(RAYLIB_VERSION "6.2" CACHE STRING "Raylib release tag")
+set(RAYGUI_VERSION "5.0" CACHE STRING "Raygui release tag")
 set(BUILD_HOST_PARSER_ONLY OFF CACHE BOOL "Only build the host rlparser tool and extract API JSON")
 
 set(FETCHCONTENT_BASE_DIR "${CMAKE_BINARY_DIR}/_deps")
 include(FetchContent)
+
+set(PLATFORM "Desktop" CACHE STRING "" FORCE)
+    set(OPENGL_VERSION "3.3" CACHE STRING "" FORCE)
 
 get_filename_component(HOST_RAYLIB_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../build/.cache/cmake/host/_deps/raylib-src" ABSOLUTE)
 if(NOT BUILD_HOST_PARSER_ONLY AND EXISTS "${HOST_RAYLIB_SRC}/src/raylib.h")
@@ -25,10 +29,30 @@ else()
     )
 endif()
 
+get_filename_component(HOST_RAYGUI_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../build/.cache/cmake/host/_deps/raygui-src" ABSOLUTE)
+if(NOT BUILD_HOST_PARSER_ONLY AND EXISTS "${HOST_RAYGUI_SRC}/src/raygui.h")
+    FetchContent_Declare(
+        raygui
+        SOURCE_DIR "${HOST_RAYGUI_SRC}"
+    )
+else()
+    FetchContent_Declare(
+        raygui
+        GIT_REPOSITORY https://github.com/raysan5/raygui.git
+        GIT_TAG        ${RAYGUI_VERSION}
+        GIT_SHALLOW    TRUE
+    )
+endif()
+
 if(BUILD_HOST_PARSER_ONLY)
     FetchContent_GetProperties(raylib)
     if(NOT raylib_POPULATED)
         FetchContent_Populate(raylib)
+    endif()
+
+    FetchContent_GetProperties(raygui)
+    if(NOT raygui_POPULATED)
+        FetchContent_Populate(raygui)
     endif()
 
     if(EXISTS "${raylib_SOURCE_DIR}/tools/rlparser/rlparser.c")
@@ -60,9 +84,10 @@ if(BUILD_HOST_PARSER_ONLY)
         COMMAND $<TARGET_FILE:rlparser> -i "${API_INPUT_HEADER}" -o "${API_OUTPUT_FILE}" -f JSON -d "${API_DEFINE_GUARD}"
         COMMAND $<TARGET_FILE:rlparser> -i "${raylib_SOURCE_DIR}/src/rlgl.h" -o "${API_OUTPUT_DIR}/rlgl_api.json" -f JSON -d "RLAPI"
         COMMAND $<TARGET_FILE:rlparser> -i "${raylib_SOURCE_DIR}/src/raymath.h" -o "${API_OUTPUT_DIR}/raymath_api.json" -f JSON -d "RMAPI"
+        COMMAND $<TARGET_FILE:rlparser> -i "${raygui_SOURCE_DIR}/src/raygui.h" -o "${API_OUTPUT_DIR}/raygui_api.json" -f JSON -d "RAYGUIAPI"
         DEPENDS rlparser
         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
-        COMMENT "Extracting C API JSON schemas (raylib, rlgl, raymath) via rlparser -> ${API_OUTPUT_DIR}"
+        COMMENT "Extracting C API JSON schemas (raylib, rlgl, raymath, raygui) via rlparser -> ${API_OUTPUT_DIR}"
     )
 else()
     set(CMAKE_C_STANDARD 11)
@@ -77,6 +102,11 @@ else()
     set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 
     FetchContent_MakeAvailable(raylib)
+
+    FetchContent_GetProperties(raygui)
+    if(NOT raygui_POPULATED)
+        FetchContent_Populate(raygui)
+    endif()
 
     if(DEFINED ENV{SOLIX_FFI_SOURCE_DIR} AND EXISTS "$ENV{SOLIX_FFI_SOURCE_DIR}/CMakeLists.txt")
         file(TO_CMAKE_PATH "$ENV{SOLIX_FFI_SOURCE_DIR}" SOLIX_FFI_LOCAL_DIR)
@@ -102,6 +132,7 @@ else()
     target_link_libraries(__native_raylib PRIVATE raylib solix::ffi)
     target_include_directories(__native_raylib PRIVATE
         "${raylib_SOURCE_DIR}/src"
+        "${raygui_SOURCE_DIR}/src"
     )
     if(UNIX AND NOT APPLE)
         target_link_libraries(__native_raylib PRIVATE m pthread dl)

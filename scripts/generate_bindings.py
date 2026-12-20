@@ -241,6 +241,8 @@ class ParamIR:
     base_struct_name: str | None
     base_primitive_name: str | None
     is_string_array: bool = False
+    is_mutable_char_buf: bool = False
+    char_buf_size_param_idx: int | None = None
 
 
 @dataclass
@@ -294,7 +296,7 @@ def merge_api_schemas(api_schemas: list[dict]) -> dict:
         "functions": [],
     }
     seen_names: dict[str, set[str]] = {section: set() for section in merged}
-    skipped_internal_structs = {"rl_float16", "rlglData"}
+    skipped_internal_structs = {"rl_float16", "rlglData", "GuiTextStyle"}
 
     for schema in api_schemas:
         for section in ("defines", "structs", "aliases", "enums", "callbacks", "functions"):
@@ -415,6 +417,13 @@ def parse_api_to_ir(api_data: dict, define_guard: str | list[str] | set[str]) ->
                 known_constants[def_name] = eval_val
             except Exception:
                 pass
+        elif def_type == "INT_MATH":
+            try:
+                eval_float = eval_safe_math(raw_val, known_constants)
+                eval_val = int(round(eval_float))
+                known_constants[def_name] = float(eval_val)
+            except Exception:
+                pass
 
         defines_ir.append(
             DefineIR(
@@ -480,6 +489,7 @@ def parse_api_to_ir(api_data: dict, define_guard: str | list[str] | set[str]) ->
             return "uint64"
 
         primitive_solix = {
+            "bool": "bool", "_Bool": "bool",
             "int": "int32", "i32": "int32",
             "unsigned int": "uint32", "uint": "uint32", "u32": "uint32",
             "float": "float32", "f32": "float32",
@@ -582,6 +592,7 @@ def parse_api_to_ir(api_data: dict, define_guard: str | list[str] | set[str]) ->
             return "*mut c_void"
 
         primitive_rust = {
+            "bool": "bool", "_Bool": "bool",
             "int": "c_int", "i32": "c_int",
             "unsigned int": "c_uint", "uint": "c_uint", "u32": "c_uint",
             "float": "f32", "f32": "f32",
@@ -765,6 +776,12 @@ def parse_api_to_ir(api_data: dict, define_guard: str | list[str] | set[str]) ->
         "UnloadModelAnimations",
         "UnloadWaveSamples",
     }
+    legacy_string_char_ptr_functions = {
+        "UnloadFileText",
+        "UnloadUTF8",
+        "TextCopy",
+        "TextAppend",
+    }
     for func_item in raw_functions:
         func_name = func_item.get("name", "")
         raw_ret = func_item.get("returnType", "void")
@@ -793,6 +810,9 @@ def parse_api_to_ir(api_data: dict, define_guard: str | list[str] | set[str]) ->
                 is_mut_primitive_arr = False
                 is_callback = False
                 is_str = False
+                is_str_arr = False
+                is_mut_char_buf = False
+                char_buf_size_idx = None
                 solix_param_type = "uint64"
                 rust_param_type = map_c_type_to_rust(raw_param_type)
             else:
@@ -812,6 +832,7 @@ def parse_api_to_ir(api_data: dict, define_guard: str | list[str] | set[str]) ->
                 )
 
                 primitive_names = (
+                    "bool", "_Bool",
                     "int", "i32", "unsigned int", "uint", "u32", "float", "f32", "double", "f64",
                     "char", "int8", "unsigned char", "uint8", "uchar", "short", "int16", "unsigned short", "uint16", "ushort",
                     "long", "long long", "int64", "unsigned long", "unsigned long long", "uint64",
@@ -822,9 +843,24 @@ def parse_api_to_ir(api_data: dict, define_guard: str | list[str] | set[str]) ->
                 is_callback = (
                     base_param in raw_callback_names or resolved_param in raw_callback_names
                 )
-                is_str = raw_param_type in ("const char *", "char *")
+                is_mut_char_buf = (
+                    raw_param_type == "char *"
+                    and func_name not in legacy_string_char_ptr_functions
+                )
+                char_buf_size_idx = None
+                if is_mut_char_buf and (param_idx + 1) < len(raw_params):
+                    next_param = raw_params[param_idx + 1]
+                    next_type = next_param.get("type", "").strip()
+                    next_name = next_param.get("name", "").strip().lower()
+                    if next_type in ("int", "unsigned int", "i32", "u32", "size_t") and (
+                        "size" in next_name or "len" in next_name
+                    ):
+                        char_buf_size_idx = param_idx + 1
+                is_str = (raw_param_type in ("const char *", "char *")) and not is_mut_char_buf
                 is_str_arr = raw_param_type in ("const char **", "char **")
-                if func_name == "SetWindowIcons" and param_idx == 0 and concrete_struct is not None:
+                if is_mut_char_buf:
+                    solix_param_type = "string[]"
+                elif func_name == "SetWindowIcons" and param_idx == 0 and concrete_struct is not None:
                     solix_param_type = f"{base_param}[]"
                 else:
                     solix_param_type = map_c_type_to_solix(raw_param_type)
@@ -849,6 +885,8 @@ def parse_api_to_ir(api_data: dict, define_guard: str | list[str] | set[str]) ->
                     base_struct_name=concrete_struct,
                     base_primitive_name=base_param if is_primitive_arr else None,
                     is_string_array=is_str_arr,
+                    is_mutable_char_buf=is_mut_char_buf,
+                    char_buf_size_param_idx=char_buf_size_idx,
                 )
             )
 
@@ -1522,6 +1560,10 @@ def emit_solix_declarations(ir: ApiIR, package_name: str, _class_name: str = "")
             if define_obj.description:
                 lines.append(f"/// {define_obj.description}")
             lines.append(f"const float32 {define_obj.name} = (float32){define_obj.evaluated_value};")
+        elif define_obj.item_type == "INT_MATH" and define_obj.evaluated_value is not None:
+            if define_obj.description:
+                lines.append(f"/// {define_obj.description}")
+            lines.append(f"const int32 {define_obj.name} = {int(define_obj.evaluated_value)};")
 
     lines.append("")
     lines.append("// ===========================================================================")
@@ -1822,6 +1864,7 @@ def emit_rust_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
                         "unsigned long": 8, "unsigned long long": 8, "uint64": 8,
                         "float": 9, "f32": 9,
                         "double": 10, "f64": 10,
+                        "bool": 11, "_Bool": 11,
                     }
                     prim_tag = prim_array_tag_map.get(base_elem, 0)
                     lines.append(f"    let existing_arr_{field_idx} = ctx.read_field_u64_by_index(addr, {field_idx}) as u32;")
@@ -2253,6 +2296,43 @@ def emit_rust_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
                 call_args.append(f"{arg_expr}.as_f64()")
             elif raw_param in ("bool", "_Bool"):
                 call_args.append(f"{arg_expr}.as_bool()")
+            elif param.is_mutable_char_buf:
+                arr_name = f"arr_addr_{param_idx}"
+                buf_var = f"char_buf_{param_idx}"
+                cap_var = f"char_cap_{param_idx}"
+                cnt_var = f"char_arr_cnt_{param_idx}"
+                if param.char_buf_size_param_idx is not None:
+                    size_arg_expr = f"(*args.add({param.char_buf_size_param_idx}))"
+                    pre_call_lines.append(f"    let {cap_var}_req = {size_arg_expr}.as_i32();")
+                    pre_call_lines.append(f"    let {cap_var}: usize = if {cap_var}_req > 0 {{ {cap_var}_req as usize }} else {{ 1 }};")
+                else:
+                    pre_call_lines.append(f"    let {cap_var}: usize = 256;")
+                pre_call_lines.append(f"    let {arr_name} = {arg_expr}.as_ref();")
+                pre_call_lines.append(f"    let {cnt_var}: u32 = if {arr_name} > 0 {{ SolixVmContext::validate(vm_context).map_or(0, |ctx| ctx.array_len({arr_name})) }} else {{ 0 }};")
+                pre_call_lines.append(f"    let mut {buf_var}: Vec<u8> = vec![0u8; {cap_var}];")
+                pre_call_lines.append(f"    if {cnt_var} > 0 && {cap_var} > 1 {{")
+                pre_call_lines.append("        if let Some(ctx) = SolixVmContext::validate(vm_context) {")
+                pre_call_lines.append(f"            let init_str_addr = ctx.array_get_u64({arr_name}, 0) as u32;")
+                pre_call_lines.append("            if init_str_addr > 0 {")
+                pre_call_lines.append("                if let Some(init_str) = ctx.read_string(init_str_addr) {")
+                pre_call_lines.append("                    let init_bytes = init_str.as_bytes();")
+                pre_call_lines.append(f"                    let copy_len = init_bytes.len().min({cap_var} - 1);")
+                pre_call_lines.append(f"                    {buf_var}[..copy_len].copy_from_slice(&init_bytes[..copy_len]);")
+                pre_call_lines.append(f"                    {buf_var}[copy_len] = 0;")
+                pre_call_lines.append("                }")
+                pre_call_lines.append("            }")
+                pre_call_lines.append("        }")
+                pre_call_lines.append("    }")
+                call_args.append(f"{buf_var}.as_mut_ptr() as *mut c_char")
+                post_call_lines.append(f"    if {cnt_var} > 0 {{")
+                post_call_lines.append("        if let Some(ctx) = SolixVmContext::validate(vm_context) {")
+                post_call_lines.append(f"            {buf_var}[{cap_var} - 1] = 0;")
+                post_call_lines.append(f"            let nul_pos = {buf_var}.iter().position(|byte_val| *byte_val == 0).unwrap_or({cap_var} - 1);")
+                post_call_lines.append(f"            let updated_text = String::from_utf8_lossy(&{buf_var}[..nul_pos]);")
+                post_call_lines.append("            let updated_addr = ctx.alloc_string(updated_text.as_ref());")
+                post_call_lines.append(f"            if updated_addr != 0 {{ ctx.array_set_u64({arr_name}, 0, updated_addr as u64); }}")
+                post_call_lines.append("        }")
+                post_call_lines.append("    }")
             elif param.is_string:
                 keepalive_var = f"str_keepalive_{param_idx}"
                 ptr_var = f"str_ptr_{param_idx}"
@@ -2345,6 +2425,8 @@ def emit_rust_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
                     pre_call_lines.append(f"                {vec_name}.push(if (raw_val >> 32) == 0 {{ f32::from_bits(raw_val as u32) }} else {{ f64::from_bits(raw_val) as f32 }});")
                 elif base_prim in ("double", "f64"):
                     pre_call_lines.append(f"                {vec_name}.push(f64::from_bits(raw_val));")
+                elif base_prim in ("bool", "_Bool"):
+                    pre_call_lines.append(f"                {vec_name}.push(raw_val != 0);")
                 else:
                     pre_call_lines.append(f"                {vec_name}.push(raw_val as {rust_elem});")
                 pre_call_lines.append("            }")
@@ -2362,6 +2444,8 @@ def emit_rust_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
                         post_call_lines.append(f"                ctx.array_set_u64({arr_name}, elem_idx, (updated_elem as f64).to_bits());")
                     elif base_prim in ("double", "f64"):
                         post_call_lines.append(f"                ctx.array_set_u64({arr_name}, elem_idx, updated_elem.to_bits());")
+                    elif base_prim in ("bool", "_Bool"):
+                        post_call_lines.append(f"                ctx.array_set_u64({arr_name}, elem_idx, if updated_elem {{ 1 }} else {{ 0 }});")
                     else:
                         post_call_lines.append(f"                ctx.array_set_u64({arr_name}, elem_idx, updated_elem as u64);")
                     post_call_lines.append("            }")
@@ -2599,6 +2683,8 @@ def emit_c_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
         '#include "raylib.h"',
         '#include "rlgl.h"',
         '#include "raymath.h"',
+        "#define RAYGUI_IMPLEMENTATION",
+        '#include "raygui.h"',
         "",
         "#include <stdbool.h>",
         "#include <stdint.h>",
@@ -2796,6 +2882,7 @@ def emit_c_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
                         "unsigned long": "SOLIX_ARRAY_TAG_U64", "unsigned long long": "SOLIX_ARRAY_TAG_U64", "uint64": "SOLIX_ARRAY_TAG_U64",
                         "float": "SOLIX_ARRAY_TAG_F32", "f32": "SOLIX_ARRAY_TAG_F32",
                         "double": "SOLIX_ARRAY_TAG_F64", "f64": "SOLIX_ARRAY_TAG_F64",
+                        "bool": "SOLIX_ARRAY_TAG_BOOL", "_Bool": "SOLIX_ARRAY_TAG_BOOL",
                     }
                     prim_tag = prim_array_tag_map.get(base_elem, "0")
                     lines.append(
@@ -3284,6 +3371,7 @@ def emit_c_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
         needs_ctx = any(
             param.is_string
             or param.is_string_array
+            or param.is_mutable_char_buf
             or param.is_struct_array
             or param.is_primitive_array
             for param in non_variadic_params
@@ -3321,6 +3409,40 @@ def emit_c_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
                 call_args.append(f"solix_cvalue_as_f64({arg_expr})")
             elif raw_param in ("bool", "_Bool"):
                 call_args.append(f"solix_cvalue_as_bool({arg_expr})")
+            elif param.is_mutable_char_buf:
+                arr_name = f"arr_addr_{param_idx}"
+                buf_var = f"char_buf_{param_idx}"
+                cap_var = f"char_cap_{param_idx}"
+                cnt_var = f"char_arr_cnt_{param_idx}"
+                if param.char_buf_size_param_idx is not None:
+                    size_arg_expr = f"args[{param.char_buf_size_param_idx}]"
+                    pre_call_lines.append(f"    int32_t {cap_var}_req = solix_cvalue_as_i32({size_arg_expr});")
+                    pre_call_lines.append(f"    size_t {cap_var} = ({cap_var}_req > 0) ? (size_t){cap_var}_req : 1u;")
+                else:
+                    pre_call_lines.append(f"    size_t {cap_var} = 256u;")
+                pre_call_lines.append(f"    uint32_t {arr_name} = solix_cvalue_as_ref({arg_expr});")
+                pre_call_lines.append(f"    uint32_t {cnt_var} = (ctx != NULL && {arr_name} > 0) ? solix_vm_array_len(ctx, {arr_name}) : 0u;")
+                pre_call_lines.append(f"    char* {buf_var} = (char*)calloc({cap_var}, 1u);")
+                pre_call_lines.append(f"    if ({buf_var} != NULL && {cnt_var} > 0u) {{")
+                pre_call_lines.append(f"        uint32_t init_str_addr = (uint32_t)solix_vm_array_get_u64(ctx, {arr_name}, 0u);")
+                pre_call_lines.append(f"        if (init_str_addr > 0u && {cap_var} > 1u) {{")
+                pre_call_lines.append(f"            size_t init_len = 0u;")
+                pre_call_lines.append(f"            char* init_str = solix_vm_read_string_alloc(ctx, init_str_addr, &init_len);")
+                pre_call_lines.append(f"            if (init_str != NULL) {{")
+                pre_call_lines.append(f"                size_t copy_len = (init_len < ({cap_var} - 1u)) ? init_len : ({cap_var} - 1u);")
+                pre_call_lines.append(f"                if (copy_len > 0u) {{ memcpy({buf_var}, init_str, copy_len); }}")
+                pre_call_lines.append(f"                {buf_var}[copy_len] = '\\0';")
+                pre_call_lines.append(f"                free(init_str);")
+                pre_call_lines.append("            }")
+                pre_call_lines.append("        }")
+                pre_call_lines.append("    }")
+                call_args.append(buf_var)
+                post_call_lines.append(f"    if ({buf_var} != NULL && ctx != NULL && {cnt_var} > 0u) {{")
+                post_call_lines.append(f"        {buf_var}[{cap_var} - 1u] = '\\0';")
+                post_call_lines.append(f"        uint32_t updated_str = solix_vm_alloc_string(ctx, {buf_var});")
+                post_call_lines.append(f"        if (updated_str != 0u) {{ solix_vm_array_set_u64(ctx, {arr_name}, 0u, (uint64_t)updated_str); }}")
+                post_call_lines.append("    }")
+                cleanup_lines.append(f"    if ({buf_var} != NULL) {{ free({buf_var}); }}")
             elif param.is_string:
                 addr_var = f"str_addr_{param_idx}"
                 ptr_var = f"str_ptr_{param_idx}"
@@ -3398,6 +3520,8 @@ def emit_c_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
                     pre_call_lines.append(f"            {vec_name}[elem_idx] = solix_rl_bits_to_float_array(raw_val);")
                 elif base_prim in ("double", "f64"):
                     pre_call_lines.append(f"            {vec_name}[elem_idx] = solix_rl_bits_to_double(raw_val);")
+                elif base_prim in ("bool", "_Bool"):
+                    pre_call_lines.append(f"            {vec_name}[elem_idx] = (raw_val != 0u);")
                 else:
                     pre_call_lines.append(f"            {vec_name}[elem_idx] = ({c_elem})raw_val;")
                 pre_call_lines.append("        }")
@@ -3413,6 +3537,10 @@ def emit_c_bridge(ir: ApiIR, package_name: str, class_name: str) -> str:
                     elif base_prim in ("double", "f64"):
                         post_call_lines.append(
                             f"            solix_vm_array_set_u64(ctx, {arr_name}, elem_idx, solix_rl_double_bits({vec_name}[elem_idx]));"
+                        )
+                    elif base_prim in ("bool", "_Bool"):
+                        post_call_lines.append(
+                            f"            solix_vm_array_set_u64(ctx, {arr_name}, elem_idx, {vec_name}[elem_idx] ? 1u : 0u);"
                         )
                     else:
                         post_call_lines.append(
@@ -3673,8 +3801,8 @@ def main() -> None:
     parser.add_argument(
         "--define-guard",
         nargs="+",
-        default=["RLAPI", "RMAPI"],
-        help="API macro define guard(s) to skip (default: RLAPI RMAPI)",
+        default=["RLAPI", "RMAPI", "RAYGUIAPI"],
+        help="API macro define guard(s) to skip (default: RLAPI RMAPI RAYGUIAPI)",
     )
 
     cli_arguments = parser.parse_args()

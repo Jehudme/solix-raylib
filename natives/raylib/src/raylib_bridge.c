@@ -9,6 +9,8 @@
 #include "raylib.h"
 #include "rlgl.h"
 #include "raymath.h"
+#define RAYGUI_IMPLEMENTATION
+#include "raygui.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -184,6 +186,9 @@ static float3 unpack_float3(void* vm_context, uint32_t addr);
 static void writeback_float16(void* vm_context, uint32_t addr, const float16* val);
 static uint32_t pack_float16(void* vm_context, float16 val);
 static float16 unpack_float16(void* vm_context, uint32_t addr);
+static void writeback_gui_style_prop(void* vm_context, uint32_t addr, const GuiStyleProp* val);
+static uint32_t pack_gui_style_prop(void* vm_context, GuiStyleProp val);
+static GuiStyleProp unpack_gui_style_prop(void* vm_context, uint32_t addr);
 static void writeback_quaternion(void* vm_context, uint32_t addr, const Quaternion* val);
 static uint32_t pack_quaternion(void* vm_context, Quaternion val);
 static Quaternion unpack_quaternion(void* vm_context, uint32_t addr);
@@ -2104,6 +2109,39 @@ static float16 unpack_float16(void* vm_context, uint32_t addr) {
             result.v[elem_idx] = solix_rl_bits_to_float_array(raw_val);
         }
     }
+    return result;
+}
+
+static void writeback_gui_style_prop(void* vm_context, uint32_t addr, const GuiStyleProp* val) {
+    if (addr == 0 || val == NULL) { return; }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    if (ctx == NULL) { return; }
+    solix_vm_write_field_u64_by_index(ctx, addr, 0, (uint64_t)val->controlId);
+    solix_vm_write_field_u64_by_index(ctx, addr, 1, (uint64_t)val->propertyId);
+    solix_vm_set_field_i32_by_index(ctx, addr, 2, (int32_t)val->propertyValue);
+}
+
+static uint32_t pack_gui_style_prop(void* vm_context, GuiStyleProp val) {
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    if (ctx == NULL) { return 0; }
+    uint32_t q_vtable = solix_vm_get_class_vtable_id(ctx, "raylib::GuiStyleProp");
+    uint32_t class_vtable_id = (q_vtable != 0) ? q_vtable : solix_vm_get_class_vtable_id(ctx, "GuiStyleProp");
+    uint32_t addr = solix_vm_alloc_object(ctx, class_vtable_id, 3u);
+    if (addr > 0) {
+        writeback_gui_style_prop(vm_context, addr, &val);
+    }
+    return addr;
+}
+
+static GuiStyleProp unpack_gui_style_prop(void* vm_context, uint32_t addr) {
+    GuiStyleProp result;
+    memset(&result, 0, sizeof(result));
+    if (addr == 0) { return result; }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    if (ctx == NULL) { return result; }
+    result.controlId = (unsigned short)solix_vm_read_field_u64_by_index(ctx, addr, 0);
+    result.propertyId = (unsigned short)solix_vm_read_field_u64_by_index(ctx, addr, 1);
+    result.propertyValue = (int)solix_vm_get_field_i32_by_index(ctx, addr, 2);
     return result;
 }
 
@@ -27333,6 +27371,2294 @@ static void Raylib_MatrixDecompose_unboxed(void* vm_context, uint32_t this_ref, 
     (void)Raylib_MatrixDecompose(vm_context, c_args, 4u, &err_val);
 }
 
+static SolixCValue Raylib_GuiEnable(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    GuiEnable();
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiEnable_unboxed(void* vm_context, uint32_t this_ref) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    (void)Raylib_GuiEnable(vm_context, NULL, 0u, &err_val);
+}
+
+static SolixCValue Raylib_GuiDisable(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    GuiDisable();
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiDisable_unboxed(void* vm_context, uint32_t this_ref) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    (void)Raylib_GuiDisable(vm_context, NULL, 0u, &err_val);
+}
+
+static SolixCValue Raylib_GuiLock(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    GuiLock();
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiLock_unboxed(void* vm_context, uint32_t this_ref) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    (void)Raylib_GuiLock(vm_context, NULL, 0u, &err_val);
+}
+
+static SolixCValue Raylib_GuiUnlock(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    GuiUnlock();
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiUnlock_unboxed(void* vm_context, uint32_t this_ref) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    (void)Raylib_GuiUnlock(vm_context, NULL, 0u, &err_val);
+}
+
+static SolixCValue Raylib_GuiIsLocked(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    bool call_result = GuiIsLocked();
+    return solix_cvalue_bool(call_result);
+}
+
+static bool Raylib_GuiIsLocked_unboxed(void* vm_context, uint32_t this_ref) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue res_val = Raylib_GuiIsLocked(vm_context, NULL, 0u, &err_val);
+    return solix_cvalue_as_bool(res_val);
+}
+
+static SolixCValue Raylib_GuiSetAlpha(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 1u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiSetAlpha expected 1 arguments"); }
+        return solix_cvalue_null();
+    }
+    GuiSetAlpha((float)solix_cvalue_as_f64(args[0]));
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiSetAlpha_unboxed(void* vm_context, uint32_t this_ref, float arg_0) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[1] = { solix_cvalue_f64((double)arg_0) };
+    (void)Raylib_GuiSetAlpha(vm_context, c_args, 1u, &err_val);
+}
+
+static SolixCValue Raylib_GuiSetState(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 1u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiSetState expected 1 arguments"); }
+        return solix_cvalue_null();
+    }
+    GuiSetState((int)solix_cvalue_as_i32(args[0]));
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiSetState_unboxed(void* vm_context, uint32_t this_ref, int32_t arg_0) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[1] = { solix_cvalue_i32(arg_0) };
+    (void)Raylib_GuiSetState(vm_context, c_args, 1u, &err_val);
+}
+
+static SolixCValue Raylib_GuiGetState(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    int32_t call_result = (int32_t)GuiGetState();
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiGetState_unboxed(void* vm_context, uint32_t this_ref) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue res_val = Raylib_GuiGetState(vm_context, NULL, 0u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiSetFont(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 1u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiSetFont expected 1 arguments"); }
+        return solix_cvalue_null();
+    }
+    GuiSetFont(unpack_font(vm_context, solix_cvalue_as_ref(args[0])));
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiSetFont_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[1] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)) };
+    (void)Raylib_GuiSetFont(vm_context, c_args, 1u, &err_val);
+}
+
+static SolixCValue Raylib_GuiGetFont(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    Font call_result = GuiGetFont();
+    return solix_cvalue_ref(pack_font(vm_context, call_result));
+}
+
+static uint32_t Raylib_GuiGetFont_unboxed(void* vm_context, uint32_t this_ref) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue res_val = Raylib_GuiGetFont(vm_context, NULL, 0u, &err_val);
+    return solix_cvalue_as_ref(res_val);
+}
+
+static SolixCValue Raylib_GuiSetStyle(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiSetStyle expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    GuiSetStyle((int)solix_cvalue_as_i32(args[0]), (int)solix_cvalue_as_i32(args[1]), (int)solix_cvalue_as_i32(args[2]));
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiSetStyle_unboxed(void* vm_context, uint32_t this_ref, int32_t arg_0, int32_t arg_1, int32_t arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { solix_cvalue_i32(arg_0), solix_cvalue_i32(arg_1), solix_cvalue_i32(arg_2) };
+    (void)Raylib_GuiSetStyle(vm_context, c_args, 3u, &err_val);
+}
+
+static SolixCValue Raylib_GuiGetStyle(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiGetStyle expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    int32_t call_result = (int32_t)GuiGetStyle((int)solix_cvalue_as_i32(args[0]), (int)solix_cvalue_as_i32(args[1]));
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiGetStyle_unboxed(void* vm_context, uint32_t this_ref, int32_t arg_0, int32_t arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { solix_cvalue_i32(arg_0), solix_cvalue_i32(arg_1) };
+    SolixCValue res_val = Raylib_GuiGetStyle(vm_context, c_args, 2u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiLoadStyle(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 1u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiLoadStyle expected 1 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_0 = solix_cvalue_as_ref(args[0]);
+    char* str_ptr_0 = (ctx != NULL && str_addr_0 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_0, NULL) : NULL;
+    GuiLoadStyle(str_ptr_0);
+    if (str_ptr_0 != NULL) { free(str_ptr_0); }
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiLoadStyle_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[1] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)) };
+    (void)Raylib_GuiLoadStyle(vm_context, c_args, 1u, &err_val);
+}
+
+static SolixCValue Raylib_GuiLoadStyleFromMemory(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiLoadStyleFromMemory expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t arr_addr_0 = solix_cvalue_as_ref(args[0]);
+    uint32_t prim_cnt_0 = (ctx != NULL && arr_addr_0 > 0) ? solix_vm_array_len(ctx, arr_addr_0) : 0u;
+    unsigned char* prim_vec_0 = (prim_cnt_0 > 0u) ? (unsigned char*)calloc(prim_cnt_0, sizeof(unsigned char)) : NULL;
+    if (prim_vec_0 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_0; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_0, elem_idx);
+            prim_vec_0[elem_idx] = (unsigned char)raw_val;
+        }
+    }
+    GuiLoadStyleFromMemory(prim_vec_0, (int)solix_cvalue_as_i32(args[1]));
+    if (prim_vec_0 != NULL) { free(prim_vec_0); }
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiLoadStyleFromMemory_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, int32_t arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), solix_cvalue_i32(arg_1) };
+    (void)Raylib_GuiLoadStyleFromMemory(vm_context, c_args, 2u, &err_val);
+}
+
+static SolixCValue Raylib_GuiLoadStyleDefault(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    GuiLoadStyleDefault();
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiLoadStyleDefault_unboxed(void* vm_context, uint32_t this_ref) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    (void)Raylib_GuiLoadStyleDefault(vm_context, NULL, 0u, &err_val);
+}
+
+static SolixCValue Raylib_GuiEnableTooltip(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    GuiEnableTooltip();
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiEnableTooltip_unboxed(void* vm_context, uint32_t this_ref) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    (void)Raylib_GuiEnableTooltip(vm_context, NULL, 0u, &err_val);
+}
+
+static SolixCValue Raylib_GuiDisableTooltip(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    GuiDisableTooltip();
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiDisableTooltip_unboxed(void* vm_context, uint32_t this_ref) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    (void)Raylib_GuiDisableTooltip(vm_context, NULL, 0u, &err_val);
+}
+
+static SolixCValue Raylib_GuiSetTooltip(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 1u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiSetTooltip expected 1 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_0 = solix_cvalue_as_ref(args[0]);
+    char* str_ptr_0 = (ctx != NULL && str_addr_0 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_0, NULL) : NULL;
+    GuiSetTooltip(str_ptr_0);
+    if (str_ptr_0 != NULL) { free(str_ptr_0); }
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiSetTooltip_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[1] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)) };
+    (void)Raylib_GuiSetTooltip(vm_context, c_args, 1u, &err_val);
+}
+
+static SolixCValue Raylib_GuiIconText(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiIconText expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    const char* call_result = GuiIconText((int)solix_cvalue_as_i32(args[0]), str_ptr_1);
+    uint32_t addr = (call_result != NULL && ctx != NULL) ? solix_vm_alloc_string(ctx, call_result) : 0u;
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (addr == 0u) { return solix_cvalue_null(); }
+    return solix_cvalue_ref(addr);
+}
+
+static uint32_t Raylib_GuiIconText_unboxed(void* vm_context, uint32_t this_ref, int32_t arg_0, uint32_t arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { solix_cvalue_i32(arg_0), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)) };
+    SolixCValue res_val = Raylib_GuiIconText(vm_context, c_args, 2u, &err_val);
+    return solix_cvalue_as_ref(res_val);
+}
+
+static SolixCValue Raylib_GuiSetIconScale(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 1u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiSetIconScale expected 1 arguments"); }
+        return solix_cvalue_null();
+    }
+    GuiSetIconScale((int)solix_cvalue_as_i32(args[0]));
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiSetIconScale_unboxed(void* vm_context, uint32_t this_ref, int32_t arg_0) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[1] = { solix_cvalue_i32(arg_0) };
+    (void)Raylib_GuiSetIconScale(vm_context, c_args, 1u, &err_val);
+}
+
+static SolixCValue Raylib_GuiGetIcons(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    uintptr_t call_result = (uintptr_t)GuiGetIcons();
+    return solix_cvalue_i64((int64_t)call_result);
+}
+
+static int64_t Raylib_GuiGetIcons_unboxed(void* vm_context, uint32_t this_ref) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue res_val = Raylib_GuiGetIcons(vm_context, NULL, 0u, &err_val);
+    return solix_cvalue_as_i64(res_val);
+}
+
+static SolixCValue Raylib_GuiLoadIcons(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiLoadIcons expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_0 = solix_cvalue_as_ref(args[0]);
+    char* str_ptr_0 = (ctx != NULL && str_addr_0 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_0, NULL) : NULL;
+    uintptr_t call_result = (uintptr_t)GuiLoadIcons(str_ptr_0, solix_cvalue_as_bool(args[1]));
+    if (str_ptr_0 != NULL) { free(str_ptr_0); }
+    return solix_cvalue_i64((int64_t)call_result);
+}
+
+static int64_t Raylib_GuiLoadIcons_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, bool arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), solix_cvalue_bool(arg_1) };
+    SolixCValue res_val = Raylib_GuiLoadIcons(vm_context, c_args, 2u, &err_val);
+    return solix_cvalue_as_i64(res_val);
+}
+
+static SolixCValue Raylib_GuiLoadIconsFromMemory(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiLoadIconsFromMemory expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t arr_addr_0 = solix_cvalue_as_ref(args[0]);
+    uint32_t prim_cnt_0 = (ctx != NULL && arr_addr_0 > 0) ? solix_vm_array_len(ctx, arr_addr_0) : 0u;
+    unsigned char* prim_vec_0 = (prim_cnt_0 > 0u) ? (unsigned char*)calloc(prim_cnt_0, sizeof(unsigned char)) : NULL;
+    if (prim_vec_0 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_0; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_0, elem_idx);
+            prim_vec_0[elem_idx] = (unsigned char)raw_val;
+        }
+    }
+    uintptr_t call_result = (uintptr_t)GuiLoadIconsFromMemory(prim_vec_0, (int)solix_cvalue_as_i32(args[1]), solix_cvalue_as_bool(args[2]));
+    if (prim_vec_0 != NULL) { free(prim_vec_0); }
+    return solix_cvalue_i64((int64_t)call_result);
+}
+
+static int64_t Raylib_GuiLoadIconsFromMemory_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, int32_t arg_1, bool arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), solix_cvalue_i32(arg_1), solix_cvalue_bool(arg_2) };
+    SolixCValue res_val = Raylib_GuiLoadIconsFromMemory(vm_context, c_args, 3u, &err_val);
+    return solix_cvalue_as_i64(res_val);
+}
+
+static SolixCValue Raylib_GuiDrawIcon(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 5u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiDrawIcon expected 5 arguments"); }
+        return solix_cvalue_null();
+    }
+    GuiDrawIcon((int)solix_cvalue_as_i32(args[0]), (int)solix_cvalue_as_i32(args[1]), (int)solix_cvalue_as_i32(args[2]), (int)solix_cvalue_as_i32(args[3]), unpack_color(vm_context, solix_cvalue_as_ref(args[4])));
+    return solix_cvalue_null();
+}
+
+static void Raylib_GuiDrawIcon_unboxed(void* vm_context, uint32_t this_ref, int32_t arg_0, int32_t arg_1, int32_t arg_2, int32_t arg_3, uint32_t arg_4) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[5] = { solix_cvalue_i32(arg_0), solix_cvalue_i32(arg_1), solix_cvalue_i32(arg_2), solix_cvalue_i32(arg_3), ((arg_4) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_4)) };
+    (void)Raylib_GuiDrawIcon(vm_context, c_args, 5u, &err_val);
+}
+
+static SolixCValue Raylib_GuiGetTextWidth(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 1u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiGetTextWidth expected 1 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_0 = solix_cvalue_as_ref(args[0]);
+    char* str_ptr_0 = (ctx != NULL && str_addr_0 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_0, NULL) : NULL;
+    int32_t call_result = (int32_t)GuiGetTextWidth(str_ptr_0);
+    if (str_ptr_0 != NULL) { free(str_ptr_0); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiGetTextWidth_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[1] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)) };
+    SolixCValue res_val = Raylib_GuiGetTextWidth(vm_context, c_args, 1u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiWindowBox(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiWindowBox expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    int32_t call_result = (int32_t)GuiWindowBox(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiWindowBox_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)) };
+    SolixCValue res_val = Raylib_GuiWindowBox(vm_context, c_args, 2u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiGroupBox(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiGroupBox expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    int32_t call_result = (int32_t)GuiGroupBox(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiGroupBox_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)) };
+    SolixCValue res_val = Raylib_GuiGroupBox(vm_context, c_args, 2u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiLine(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiLine expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    int32_t call_result = (int32_t)GuiLine(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiLine_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)) };
+    SolixCValue res_val = Raylib_GuiLine(vm_context, c_args, 2u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiPanel(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiPanel expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    int32_t call_result = (int32_t)GuiPanel(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiPanel_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)) };
+    SolixCValue res_val = Raylib_GuiPanel(vm_context, c_args, 2u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiScrollPanel(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 5u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiScrollPanel expected 5 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t vector2_addr_3 = solix_cvalue_as_ref(args[3]);
+    Vector2 vector2_mut_3 = unpack_vector2(vm_context, vector2_addr_3);
+    uint32_t rectangle_addr_4 = solix_cvalue_as_ref(args[4]);
+    Rectangle rectangle_mut_4 = unpack_rectangle(vm_context, rectangle_addr_4);
+    int32_t call_result = (int32_t)GuiScrollPanel(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, unpack_rectangle(vm_context, solix_cvalue_as_ref(args[2])), &vector2_mut_3, &rectangle_mut_4);
+    writeback_vector2(vm_context, vector2_addr_3, &vector2_mut_3);
+    writeback_rectangle(vm_context, rectangle_addr_4, &rectangle_mut_4);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiScrollPanel_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2, uint32_t arg_3, uint32_t arg_4) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[5] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)), ((arg_3) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_3)), ((arg_4) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_4)) };
+    SolixCValue res_val = Raylib_GuiScrollPanel(vm_context, c_args, 5u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiLabel(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiLabel expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    int32_t call_result = (int32_t)GuiLabel(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiLabel_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)) };
+    SolixCValue res_val = Raylib_GuiLabel(vm_context, c_args, 2u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiButton(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiButton expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    int32_t call_result = (int32_t)GuiButton(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiButton_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)) };
+    SolixCValue res_val = Raylib_GuiButton(vm_context, c_args, 2u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiLabelButton(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiLabelButton expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    int32_t call_result = (int32_t)GuiLabelButton(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiLabelButton_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)) };
+    SolixCValue res_val = Raylib_GuiLabelButton(vm_context, c_args, 2u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiToggle(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiToggle expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t prim_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    bool* prim_vec_2 = (prim_cnt_2 > 0u) ? (bool*)calloc(prim_cnt_2, sizeof(bool)) : NULL;
+    if (prim_vec_2 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_2, elem_idx);
+            prim_vec_2[elem_idx] = (raw_val != 0u);
+        }
+    }
+    int32_t call_result = (int32_t)GuiToggle(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, prim_vec_2);
+    if (prim_vec_2 != NULL && ctx != NULL && arr_addr_2 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_2, elem_idx, prim_vec_2[elem_idx] ? 1u : 0u);
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (prim_vec_2 != NULL) { free(prim_vec_2); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiToggle_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)) };
+    SolixCValue res_val = Raylib_GuiToggle(vm_context, c_args, 3u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiToggleGroup(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiToggleGroup expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t prim_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    int* prim_vec_2 = (prim_cnt_2 > 0u) ? (int*)calloc(prim_cnt_2, sizeof(int)) : NULL;
+    if (prim_vec_2 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_2, elem_idx);
+            prim_vec_2[elem_idx] = (int)raw_val;
+        }
+    }
+    int32_t call_result = (int32_t)GuiToggleGroup(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, prim_vec_2);
+    if (prim_vec_2 != NULL && ctx != NULL && arr_addr_2 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_2, elem_idx, (uint64_t)prim_vec_2[elem_idx]);
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (prim_vec_2 != NULL) { free(prim_vec_2); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiToggleGroup_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)) };
+    SolixCValue res_val = Raylib_GuiToggleGroup(vm_context, c_args, 3u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiToggleSlider(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiToggleSlider expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t prim_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    int* prim_vec_2 = (prim_cnt_2 > 0u) ? (int*)calloc(prim_cnt_2, sizeof(int)) : NULL;
+    if (prim_vec_2 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_2, elem_idx);
+            prim_vec_2[elem_idx] = (int)raw_val;
+        }
+    }
+    int32_t call_result = (int32_t)GuiToggleSlider(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, prim_vec_2);
+    if (prim_vec_2 != NULL && ctx != NULL && arr_addr_2 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_2, elem_idx, (uint64_t)prim_vec_2[elem_idx]);
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (prim_vec_2 != NULL) { free(prim_vec_2); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiToggleSlider_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)) };
+    SolixCValue res_val = Raylib_GuiToggleSlider(vm_context, c_args, 3u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiCheckBox(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiCheckBox expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t prim_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    bool* prim_vec_2 = (prim_cnt_2 > 0u) ? (bool*)calloc(prim_cnt_2, sizeof(bool)) : NULL;
+    if (prim_vec_2 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_2, elem_idx);
+            prim_vec_2[elem_idx] = (raw_val != 0u);
+        }
+    }
+    int32_t call_result = (int32_t)GuiCheckBox(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, prim_vec_2);
+    if (prim_vec_2 != NULL && ctx != NULL && arr_addr_2 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_2, elem_idx, prim_vec_2[elem_idx] ? 1u : 0u);
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (prim_vec_2 != NULL) { free(prim_vec_2); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiCheckBox_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)) };
+    SolixCValue res_val = Raylib_GuiCheckBox(vm_context, c_args, 3u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiComboBox(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiComboBox expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t prim_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    int* prim_vec_2 = (prim_cnt_2 > 0u) ? (int*)calloc(prim_cnt_2, sizeof(int)) : NULL;
+    if (prim_vec_2 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_2, elem_idx);
+            prim_vec_2[elem_idx] = (int)raw_val;
+        }
+    }
+    int32_t call_result = (int32_t)GuiComboBox(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, prim_vec_2);
+    if (prim_vec_2 != NULL && ctx != NULL && arr_addr_2 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_2, elem_idx, (uint64_t)prim_vec_2[elem_idx]);
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (prim_vec_2 != NULL) { free(prim_vec_2); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiComboBox_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)) };
+    SolixCValue res_val = Raylib_GuiComboBox(vm_context, c_args, 3u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiDropdownBox(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 4u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiDropdownBox expected 4 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t prim_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    int* prim_vec_2 = (prim_cnt_2 > 0u) ? (int*)calloc(prim_cnt_2, sizeof(int)) : NULL;
+    if (prim_vec_2 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_2, elem_idx);
+            prim_vec_2[elem_idx] = (int)raw_val;
+        }
+    }
+    int32_t call_result = (int32_t)GuiDropdownBox(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, prim_vec_2, solix_cvalue_as_bool(args[3]));
+    if (prim_vec_2 != NULL && ctx != NULL && arr_addr_2 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_2, elem_idx, (uint64_t)prim_vec_2[elem_idx]);
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (prim_vec_2 != NULL) { free(prim_vec_2); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiDropdownBox_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2, bool arg_3) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[4] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)), solix_cvalue_bool(arg_3) };
+    SolixCValue res_val = Raylib_GuiDropdownBox(vm_context, c_args, 4u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiSpinner(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 6u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiSpinner expected 6 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t prim_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    int* prim_vec_2 = (prim_cnt_2 > 0u) ? (int*)calloc(prim_cnt_2, sizeof(int)) : NULL;
+    if (prim_vec_2 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_2, elem_idx);
+            prim_vec_2[elem_idx] = (int)raw_val;
+        }
+    }
+    int32_t call_result = (int32_t)GuiSpinner(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, prim_vec_2, (int)solix_cvalue_as_i32(args[3]), (int)solix_cvalue_as_i32(args[4]), solix_cvalue_as_bool(args[5]));
+    if (prim_vec_2 != NULL && ctx != NULL && arr_addr_2 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_2, elem_idx, (uint64_t)prim_vec_2[elem_idx]);
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (prim_vec_2 != NULL) { free(prim_vec_2); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiSpinner_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2, int32_t arg_3, int32_t arg_4, bool arg_5) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[6] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)), solix_cvalue_i32(arg_3), solix_cvalue_i32(arg_4), solix_cvalue_bool(arg_5) };
+    SolixCValue res_val = Raylib_GuiSpinner(vm_context, c_args, 6u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiValueBox(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 6u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiValueBox expected 6 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t prim_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    int* prim_vec_2 = (prim_cnt_2 > 0u) ? (int*)calloc(prim_cnt_2, sizeof(int)) : NULL;
+    if (prim_vec_2 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_2, elem_idx);
+            prim_vec_2[elem_idx] = (int)raw_val;
+        }
+    }
+    int32_t call_result = (int32_t)GuiValueBox(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, prim_vec_2, (int)solix_cvalue_as_i32(args[3]), (int)solix_cvalue_as_i32(args[4]), solix_cvalue_as_bool(args[5]));
+    if (prim_vec_2 != NULL && ctx != NULL && arr_addr_2 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_2, elem_idx, (uint64_t)prim_vec_2[elem_idx]);
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (prim_vec_2 != NULL) { free(prim_vec_2); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiValueBox_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2, int32_t arg_3, int32_t arg_4, bool arg_5) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[6] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)), solix_cvalue_i32(arg_3), solix_cvalue_i32(arg_4), solix_cvalue_bool(arg_5) };
+    SolixCValue res_val = Raylib_GuiValueBox(vm_context, c_args, 6u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiValueBoxFloat(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 5u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiValueBoxFloat expected 5 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    size_t char_cap_2 = 256u;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t char_arr_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    char* char_buf_2 = (char*)calloc(char_cap_2, 1u);
+    if (char_buf_2 != NULL && char_arr_cnt_2 > 0u) {
+        uint32_t init_str_addr = (uint32_t)solix_vm_array_get_u64(ctx, arr_addr_2, 0u);
+        if (init_str_addr > 0u && char_cap_2 > 1u) {
+            size_t init_len = 0u;
+            char* init_str = solix_vm_read_string_alloc(ctx, init_str_addr, &init_len);
+            if (init_str != NULL) {
+                size_t copy_len = (init_len < (char_cap_2 - 1u)) ? init_len : (char_cap_2 - 1u);
+                if (copy_len > 0u) { memcpy(char_buf_2, init_str, copy_len); }
+                char_buf_2[copy_len] = '\0';
+                free(init_str);
+            }
+        }
+    }
+    uint32_t arr_addr_3 = solix_cvalue_as_ref(args[3]);
+    uint32_t prim_cnt_3 = (ctx != NULL && arr_addr_3 > 0) ? solix_vm_array_len(ctx, arr_addr_3) : 0u;
+    float* prim_vec_3 = (prim_cnt_3 > 0u) ? (float*)calloc(prim_cnt_3, sizeof(float)) : NULL;
+    if (prim_vec_3 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_3, elem_idx);
+            prim_vec_3[elem_idx] = solix_rl_bits_to_float_array(raw_val);
+        }
+    }
+    int32_t call_result = (int32_t)GuiValueBoxFloat(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, char_buf_2, prim_vec_3, solix_cvalue_as_bool(args[4]));
+    if (char_buf_2 != NULL && ctx != NULL && char_arr_cnt_2 > 0u) {
+        char_buf_2[char_cap_2 - 1u] = '\0';
+        uint32_t updated_str = solix_vm_alloc_string(ctx, char_buf_2);
+        if (updated_str != 0u) { solix_vm_array_set_u64(ctx, arr_addr_2, 0u, (uint64_t)updated_str); }
+    }
+    if (prim_vec_3 != NULL && ctx != NULL && arr_addr_3 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_3, elem_idx, solix_rl_f32_as_f64_bits(prim_vec_3[elem_idx]));
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (char_buf_2 != NULL) { free(char_buf_2); }
+    if (prim_vec_3 != NULL) { free(prim_vec_3); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiValueBoxFloat_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2, uint32_t arg_3, bool arg_4) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[5] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)), ((arg_3) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_3)), solix_cvalue_bool(arg_4) };
+    SolixCValue res_val = Raylib_GuiValueBoxFloat(vm_context, c_args, 5u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiTextBox(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 4u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiTextBox expected 4 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    int32_t char_cap_1_req = solix_cvalue_as_i32(args[2]);
+    size_t char_cap_1 = (char_cap_1_req > 0) ? (size_t)char_cap_1_req : 1u;
+    uint32_t arr_addr_1 = solix_cvalue_as_ref(args[1]);
+    uint32_t char_arr_cnt_1 = (ctx != NULL && arr_addr_1 > 0) ? solix_vm_array_len(ctx, arr_addr_1) : 0u;
+    char* char_buf_1 = (char*)calloc(char_cap_1, 1u);
+    if (char_buf_1 != NULL && char_arr_cnt_1 > 0u) {
+        uint32_t init_str_addr = (uint32_t)solix_vm_array_get_u64(ctx, arr_addr_1, 0u);
+        if (init_str_addr > 0u && char_cap_1 > 1u) {
+            size_t init_len = 0u;
+            char* init_str = solix_vm_read_string_alloc(ctx, init_str_addr, &init_len);
+            if (init_str != NULL) {
+                size_t copy_len = (init_len < (char_cap_1 - 1u)) ? init_len : (char_cap_1 - 1u);
+                if (copy_len > 0u) { memcpy(char_buf_1, init_str, copy_len); }
+                char_buf_1[copy_len] = '\0';
+                free(init_str);
+            }
+        }
+    }
+    int32_t call_result = (int32_t)GuiTextBox(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), char_buf_1, (int)solix_cvalue_as_i32(args[2]), solix_cvalue_as_bool(args[3]));
+    if (char_buf_1 != NULL && ctx != NULL && char_arr_cnt_1 > 0u) {
+        char_buf_1[char_cap_1 - 1u] = '\0';
+        uint32_t updated_str = solix_vm_alloc_string(ctx, char_buf_1);
+        if (updated_str != 0u) { solix_vm_array_set_u64(ctx, arr_addr_1, 0u, (uint64_t)updated_str); }
+    }
+    if (char_buf_1 != NULL) { free(char_buf_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiTextBox_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, int32_t arg_2, bool arg_3) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[4] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), solix_cvalue_i32(arg_2), solix_cvalue_bool(arg_3) };
+    SolixCValue res_val = Raylib_GuiTextBox(vm_context, c_args, 4u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiSlider(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 6u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiSlider expected 6 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t str_addr_2 = solix_cvalue_as_ref(args[2]);
+    char* str_ptr_2 = (ctx != NULL && str_addr_2 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_2, NULL) : NULL;
+    uint32_t arr_addr_3 = solix_cvalue_as_ref(args[3]);
+    uint32_t prim_cnt_3 = (ctx != NULL && arr_addr_3 > 0) ? solix_vm_array_len(ctx, arr_addr_3) : 0u;
+    float* prim_vec_3 = (prim_cnt_3 > 0u) ? (float*)calloc(prim_cnt_3, sizeof(float)) : NULL;
+    if (prim_vec_3 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_3, elem_idx);
+            prim_vec_3[elem_idx] = solix_rl_bits_to_float_array(raw_val);
+        }
+    }
+    int32_t call_result = (int32_t)GuiSlider(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, str_ptr_2, prim_vec_3, (float)solix_cvalue_as_f64(args[4]), (float)solix_cvalue_as_f64(args[5]));
+    if (prim_vec_3 != NULL && ctx != NULL && arr_addr_3 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_3, elem_idx, solix_rl_f32_as_f64_bits(prim_vec_3[elem_idx]));
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (str_ptr_2 != NULL) { free(str_ptr_2); }
+    if (prim_vec_3 != NULL) { free(prim_vec_3); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiSlider_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2, uint32_t arg_3, float arg_4, float arg_5) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[6] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)), ((arg_3) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_3)), solix_cvalue_f64((double)arg_4), solix_cvalue_f64((double)arg_5) };
+    SolixCValue res_val = Raylib_GuiSlider(vm_context, c_args, 6u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiSliderBar(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 6u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiSliderBar expected 6 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t str_addr_2 = solix_cvalue_as_ref(args[2]);
+    char* str_ptr_2 = (ctx != NULL && str_addr_2 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_2, NULL) : NULL;
+    uint32_t arr_addr_3 = solix_cvalue_as_ref(args[3]);
+    uint32_t prim_cnt_3 = (ctx != NULL && arr_addr_3 > 0) ? solix_vm_array_len(ctx, arr_addr_3) : 0u;
+    float* prim_vec_3 = (prim_cnt_3 > 0u) ? (float*)calloc(prim_cnt_3, sizeof(float)) : NULL;
+    if (prim_vec_3 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_3, elem_idx);
+            prim_vec_3[elem_idx] = solix_rl_bits_to_float_array(raw_val);
+        }
+    }
+    int32_t call_result = (int32_t)GuiSliderBar(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, str_ptr_2, prim_vec_3, (float)solix_cvalue_as_f64(args[4]), (float)solix_cvalue_as_f64(args[5]));
+    if (prim_vec_3 != NULL && ctx != NULL && arr_addr_3 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_3, elem_idx, solix_rl_f32_as_f64_bits(prim_vec_3[elem_idx]));
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (str_ptr_2 != NULL) { free(str_ptr_2); }
+    if (prim_vec_3 != NULL) { free(prim_vec_3); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiSliderBar_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2, uint32_t arg_3, float arg_4, float arg_5) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[6] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)), ((arg_3) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_3)), solix_cvalue_f64((double)arg_4), solix_cvalue_f64((double)arg_5) };
+    SolixCValue res_val = Raylib_GuiSliderBar(vm_context, c_args, 6u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiProgressBar(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 6u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiProgressBar expected 6 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t str_addr_2 = solix_cvalue_as_ref(args[2]);
+    char* str_ptr_2 = (ctx != NULL && str_addr_2 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_2, NULL) : NULL;
+    uint32_t arr_addr_3 = solix_cvalue_as_ref(args[3]);
+    uint32_t prim_cnt_3 = (ctx != NULL && arr_addr_3 > 0) ? solix_vm_array_len(ctx, arr_addr_3) : 0u;
+    float* prim_vec_3 = (prim_cnt_3 > 0u) ? (float*)calloc(prim_cnt_3, sizeof(float)) : NULL;
+    if (prim_vec_3 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_3, elem_idx);
+            prim_vec_3[elem_idx] = solix_rl_bits_to_float_array(raw_val);
+        }
+    }
+    int32_t call_result = (int32_t)GuiProgressBar(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, str_ptr_2, prim_vec_3, (float)solix_cvalue_as_f64(args[4]), (float)solix_cvalue_as_f64(args[5]));
+    if (prim_vec_3 != NULL && ctx != NULL && arr_addr_3 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_3, elem_idx, solix_rl_f32_as_f64_bits(prim_vec_3[elem_idx]));
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (str_ptr_2 != NULL) { free(str_ptr_2); }
+    if (prim_vec_3 != NULL) { free(prim_vec_3); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiProgressBar_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2, uint32_t arg_3, float arg_4, float arg_5) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[6] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)), ((arg_3) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_3)), solix_cvalue_f64((double)arg_4), solix_cvalue_f64((double)arg_5) };
+    SolixCValue res_val = Raylib_GuiProgressBar(vm_context, c_args, 6u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiStatusBar(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiStatusBar expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    int32_t call_result = (int32_t)GuiStatusBar(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiStatusBar_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)) };
+    SolixCValue res_val = Raylib_GuiStatusBar(vm_context, c_args, 2u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiDummyRec(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 2u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiDummyRec expected 2 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    int32_t call_result = (int32_t)GuiDummyRec(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiDummyRec_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[2] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)) };
+    SolixCValue res_val = Raylib_GuiDummyRec(vm_context, c_args, 2u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiGrid(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 5u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiGrid expected 5 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t vector2_addr_4 = solix_cvalue_as_ref(args[4]);
+    Vector2 vector2_mut_4 = unpack_vector2(vm_context, vector2_addr_4);
+    int32_t call_result = (int32_t)GuiGrid(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, (float)solix_cvalue_as_f64(args[2]), (int)solix_cvalue_as_i32(args[3]), &vector2_mut_4);
+    writeback_vector2(vm_context, vector2_addr_4, &vector2_mut_4);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiGrid_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, float arg_2, int32_t arg_3, uint32_t arg_4) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[5] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), solix_cvalue_f64((double)arg_2), solix_cvalue_i32(arg_3), ((arg_4) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_4)) };
+    SolixCValue res_val = Raylib_GuiGrid(vm_context, c_args, 5u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiListView(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 4u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiListView expected 4 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t prim_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    int* prim_vec_2 = (prim_cnt_2 > 0u) ? (int*)calloc(prim_cnt_2, sizeof(int)) : NULL;
+    if (prim_vec_2 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_2, elem_idx);
+            prim_vec_2[elem_idx] = (int)raw_val;
+        }
+    }
+    uint32_t arr_addr_3 = solix_cvalue_as_ref(args[3]);
+    uint32_t prim_cnt_3 = (ctx != NULL && arr_addr_3 > 0) ? solix_vm_array_len(ctx, arr_addr_3) : 0u;
+    int* prim_vec_3 = (prim_cnt_3 > 0u) ? (int*)calloc(prim_cnt_3, sizeof(int)) : NULL;
+    if (prim_vec_3 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_3, elem_idx);
+            prim_vec_3[elem_idx] = (int)raw_val;
+        }
+    }
+    int32_t call_result = (int32_t)GuiListView(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, prim_vec_2, prim_vec_3);
+    if (prim_vec_2 != NULL && ctx != NULL && arr_addr_2 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_2, elem_idx, (uint64_t)prim_vec_2[elem_idx]);
+        }
+    }
+    if (prim_vec_3 != NULL && ctx != NULL && arr_addr_3 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_3, elem_idx, (uint64_t)prim_vec_3[elem_idx]);
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (prim_vec_2 != NULL) { free(prim_vec_2); }
+    if (prim_vec_3 != NULL) { free(prim_vec_3); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiListView_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2, uint32_t arg_3) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[4] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)), ((arg_3) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_3)) };
+    SolixCValue res_val = Raylib_GuiListView(vm_context, c_args, 4u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiListViewEx(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 6u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiListViewEx expected 6 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t arr_addr_1 = solix_cvalue_as_ref(args[1]);
+    uint32_t str_cnt_1 = (ctx != NULL && arr_addr_1 > 0) ? solix_vm_array_len(ctx, arr_addr_1) : 0u;
+    char** str_ptrs_1 = (str_cnt_1 > 0u) ? (char**)calloc(str_cnt_1, sizeof(char*)) : NULL;
+    if (str_ptrs_1 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < str_cnt_1; elem_idx++) {
+            uint32_t elem_addr = (uint32_t)solix_vm_array_get_u64(ctx, arr_addr_1, elem_idx);
+            str_ptrs_1[elem_idx] = (elem_addr > 0) ? solix_vm_read_string_alloc(ctx, elem_addr, NULL) : NULL;
+        }
+    }
+    uint32_t arr_addr_3 = solix_cvalue_as_ref(args[3]);
+    uint32_t prim_cnt_3 = (ctx != NULL && arr_addr_3 > 0) ? solix_vm_array_len(ctx, arr_addr_3) : 0u;
+    int* prim_vec_3 = (prim_cnt_3 > 0u) ? (int*)calloc(prim_cnt_3, sizeof(int)) : NULL;
+    if (prim_vec_3 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_3, elem_idx);
+            prim_vec_3[elem_idx] = (int)raw_val;
+        }
+    }
+    uint32_t arr_addr_4 = solix_cvalue_as_ref(args[4]);
+    uint32_t prim_cnt_4 = (ctx != NULL && arr_addr_4 > 0) ? solix_vm_array_len(ctx, arr_addr_4) : 0u;
+    int* prim_vec_4 = (prim_cnt_4 > 0u) ? (int*)calloc(prim_cnt_4, sizeof(int)) : NULL;
+    if (prim_vec_4 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_4; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_4, elem_idx);
+            prim_vec_4[elem_idx] = (int)raw_val;
+        }
+    }
+    uint32_t arr_addr_5 = solix_cvalue_as_ref(args[5]);
+    uint32_t prim_cnt_5 = (ctx != NULL && arr_addr_5 > 0) ? solix_vm_array_len(ctx, arr_addr_5) : 0u;
+    int* prim_vec_5 = (prim_cnt_5 > 0u) ? (int*)calloc(prim_cnt_5, sizeof(int)) : NULL;
+    if (prim_vec_5 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_5; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_5, elem_idx);
+            prim_vec_5[elem_idx] = (int)raw_val;
+        }
+    }
+    int32_t call_result = (int32_t)GuiListViewEx(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptrs_1, (int)solix_cvalue_as_i32(args[2]), prim_vec_3, prim_vec_4, prim_vec_5);
+    if (prim_vec_3 != NULL && ctx != NULL && arr_addr_3 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_3, elem_idx, (uint64_t)prim_vec_3[elem_idx]);
+        }
+    }
+    if (prim_vec_4 != NULL && ctx != NULL && arr_addr_4 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_4; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_4, elem_idx, (uint64_t)prim_vec_4[elem_idx]);
+        }
+    }
+    if (prim_vec_5 != NULL && ctx != NULL && arr_addr_5 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_5; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_5, elem_idx, (uint64_t)prim_vec_5[elem_idx]);
+        }
+    }
+    if (str_ptrs_1 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < str_cnt_1; elem_idx++) { free(str_ptrs_1[elem_idx]); }
+        free(str_ptrs_1);
+    }
+    if (prim_vec_3 != NULL) { free(prim_vec_3); }
+    if (prim_vec_4 != NULL) { free(prim_vec_4); }
+    if (prim_vec_5 != NULL) { free(prim_vec_5); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiListViewEx_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, int32_t arg_2, uint32_t arg_3, uint32_t arg_4, uint32_t arg_5) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[6] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), solix_cvalue_i32(arg_2), ((arg_3) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_3)), ((arg_4) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_4)), ((arg_5) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_5)) };
+    SolixCValue res_val = Raylib_GuiListViewEx(vm_context, c_args, 6u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiTabBar(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 4u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiTabBar expected 4 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t prim_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    int* prim_vec_2 = (prim_cnt_2 > 0u) ? (int*)calloc(prim_cnt_2, sizeof(int)) : NULL;
+    if (prim_vec_2 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_2, elem_idx);
+            prim_vec_2[elem_idx] = (int)raw_val;
+        }
+    }
+    uint32_t arr_addr_3 = solix_cvalue_as_ref(args[3]);
+    uint32_t prim_cnt_3 = (ctx != NULL && arr_addr_3 > 0) ? solix_vm_array_len(ctx, arr_addr_3) : 0u;
+    int* prim_vec_3 = (prim_cnt_3 > 0u) ? (int*)calloc(prim_cnt_3, sizeof(int)) : NULL;
+    if (prim_vec_3 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_3, elem_idx);
+            prim_vec_3[elem_idx] = (int)raw_val;
+        }
+    }
+    int32_t call_result = (int32_t)GuiTabBar(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, prim_vec_2, prim_vec_3);
+    if (prim_vec_2 != NULL && ctx != NULL && arr_addr_2 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_2, elem_idx, (uint64_t)prim_vec_2[elem_idx]);
+        }
+    }
+    if (prim_vec_3 != NULL && ctx != NULL && arr_addr_3 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_3, elem_idx, (uint64_t)prim_vec_3[elem_idx]);
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (prim_vec_2 != NULL) { free(prim_vec_2); }
+    if (prim_vec_3 != NULL) { free(prim_vec_3); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiTabBar_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2, uint32_t arg_3) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[4] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)), ((arg_3) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_3)) };
+    SolixCValue res_val = Raylib_GuiTabBar(vm_context, c_args, 4u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiTabBarEx(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 6u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiTabBarEx expected 6 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t arr_addr_1 = solix_cvalue_as_ref(args[1]);
+    uint32_t str_cnt_1 = (ctx != NULL && arr_addr_1 > 0) ? solix_vm_array_len(ctx, arr_addr_1) : 0u;
+    char** str_ptrs_1 = (str_cnt_1 > 0u) ? (char**)calloc(str_cnt_1, sizeof(char*)) : NULL;
+    if (str_ptrs_1 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < str_cnt_1; elem_idx++) {
+            uint32_t elem_addr = (uint32_t)solix_vm_array_get_u64(ctx, arr_addr_1, elem_idx);
+            str_ptrs_1[elem_idx] = (elem_addr > 0) ? solix_vm_read_string_alloc(ctx, elem_addr, NULL) : NULL;
+        }
+    }
+    uint32_t arr_addr_3 = solix_cvalue_as_ref(args[3]);
+    uint32_t prim_cnt_3 = (ctx != NULL && arr_addr_3 > 0) ? solix_vm_array_len(ctx, arr_addr_3) : 0u;
+    int* prim_vec_3 = (prim_cnt_3 > 0u) ? (int*)calloc(prim_cnt_3, sizeof(int)) : NULL;
+    if (prim_vec_3 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_3, elem_idx);
+            prim_vec_3[elem_idx] = (int)raw_val;
+        }
+    }
+    uint32_t arr_addr_4 = solix_cvalue_as_ref(args[4]);
+    uint32_t prim_cnt_4 = (ctx != NULL && arr_addr_4 > 0) ? solix_vm_array_len(ctx, arr_addr_4) : 0u;
+    int* prim_vec_4 = (prim_cnt_4 > 0u) ? (int*)calloc(prim_cnt_4, sizeof(int)) : NULL;
+    if (prim_vec_4 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_4; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_4, elem_idx);
+            prim_vec_4[elem_idx] = (int)raw_val;
+        }
+    }
+    uint32_t arr_addr_5 = solix_cvalue_as_ref(args[5]);
+    uint32_t prim_cnt_5 = (ctx != NULL && arr_addr_5 > 0) ? solix_vm_array_len(ctx, arr_addr_5) : 0u;
+    int* prim_vec_5 = (prim_cnt_5 > 0u) ? (int*)calloc(prim_cnt_5, sizeof(int)) : NULL;
+    if (prim_vec_5 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_5; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_5, elem_idx);
+            prim_vec_5[elem_idx] = (int)raw_val;
+        }
+    }
+    int32_t call_result = (int32_t)GuiTabBarEx(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptrs_1, (int)solix_cvalue_as_i32(args[2]), prim_vec_3, prim_vec_4, prim_vec_5);
+    if (prim_vec_3 != NULL && ctx != NULL && arr_addr_3 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_3; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_3, elem_idx, (uint64_t)prim_vec_3[elem_idx]);
+        }
+    }
+    if (prim_vec_4 != NULL && ctx != NULL && arr_addr_4 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_4; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_4, elem_idx, (uint64_t)prim_vec_4[elem_idx]);
+        }
+    }
+    if (prim_vec_5 != NULL && ctx != NULL && arr_addr_5 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_5; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_5, elem_idx, (uint64_t)prim_vec_5[elem_idx]);
+        }
+    }
+    if (str_ptrs_1 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < str_cnt_1; elem_idx++) { free(str_ptrs_1[elem_idx]); }
+        free(str_ptrs_1);
+    }
+    if (prim_vec_3 != NULL) { free(prim_vec_3); }
+    if (prim_vec_4 != NULL) { free(prim_vec_4); }
+    if (prim_vec_5 != NULL) { free(prim_vec_5); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiTabBarEx_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, int32_t arg_2, uint32_t arg_3, uint32_t arg_4, uint32_t arg_5) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[6] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), solix_cvalue_i32(arg_2), ((arg_3) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_3)), ((arg_4) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_4)), ((arg_5) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_5)) };
+    SolixCValue res_val = Raylib_GuiTabBarEx(vm_context, c_args, 6u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiMessageBox(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 5u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiMessageBox expected 5 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t str_addr_2 = solix_cvalue_as_ref(args[2]);
+    char* str_ptr_2 = (ctx != NULL && str_addr_2 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_2, NULL) : NULL;
+    uint32_t str_addr_3 = solix_cvalue_as_ref(args[3]);
+    char* str_ptr_3 = (ctx != NULL && str_addr_3 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_3, NULL) : NULL;
+    uint32_t arr_addr_4 = solix_cvalue_as_ref(args[4]);
+    uint32_t prim_cnt_4 = (ctx != NULL && arr_addr_4 > 0) ? solix_vm_array_len(ctx, arr_addr_4) : 0u;
+    int* prim_vec_4 = (prim_cnt_4 > 0u) ? (int*)calloc(prim_cnt_4, sizeof(int)) : NULL;
+    if (prim_vec_4 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_4; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_4, elem_idx);
+            prim_vec_4[elem_idx] = (int)raw_val;
+        }
+    }
+    int32_t call_result = (int32_t)GuiMessageBox(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, str_ptr_2, str_ptr_3, prim_vec_4);
+    if (prim_vec_4 != NULL && ctx != NULL && arr_addr_4 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_4; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_4, elem_idx, (uint64_t)prim_vec_4[elem_idx]);
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (str_ptr_2 != NULL) { free(str_ptr_2); }
+    if (str_ptr_3 != NULL) { free(str_ptr_3); }
+    if (prim_vec_4 != NULL) { free(prim_vec_4); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiMessageBox_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2, uint32_t arg_3, uint32_t arg_4) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[5] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)), ((arg_3) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_3)), ((arg_4) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_4)) };
+    SolixCValue res_val = Raylib_GuiMessageBox(vm_context, c_args, 5u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiTextInputBox(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 8u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiTextInputBox expected 8 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t str_addr_2 = solix_cvalue_as_ref(args[2]);
+    char* str_ptr_2 = (ctx != NULL && str_addr_2 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_2, NULL) : NULL;
+    int32_t char_cap_3_req = solix_cvalue_as_i32(args[4]);
+    size_t char_cap_3 = (char_cap_3_req > 0) ? (size_t)char_cap_3_req : 1u;
+    uint32_t arr_addr_3 = solix_cvalue_as_ref(args[3]);
+    uint32_t char_arr_cnt_3 = (ctx != NULL && arr_addr_3 > 0) ? solix_vm_array_len(ctx, arr_addr_3) : 0u;
+    char* char_buf_3 = (char*)calloc(char_cap_3, 1u);
+    if (char_buf_3 != NULL && char_arr_cnt_3 > 0u) {
+        uint32_t init_str_addr = (uint32_t)solix_vm_array_get_u64(ctx, arr_addr_3, 0u);
+        if (init_str_addr > 0u && char_cap_3 > 1u) {
+            size_t init_len = 0u;
+            char* init_str = solix_vm_read_string_alloc(ctx, init_str_addr, &init_len);
+            if (init_str != NULL) {
+                size_t copy_len = (init_len < (char_cap_3 - 1u)) ? init_len : (char_cap_3 - 1u);
+                if (copy_len > 0u) { memcpy(char_buf_3, init_str, copy_len); }
+                char_buf_3[copy_len] = '\0';
+                free(init_str);
+            }
+        }
+    }
+    uint32_t str_addr_5 = solix_cvalue_as_ref(args[5]);
+    char* str_ptr_5 = (ctx != NULL && str_addr_5 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_5, NULL) : NULL;
+    uint32_t arr_addr_6 = solix_cvalue_as_ref(args[6]);
+    uint32_t prim_cnt_6 = (ctx != NULL && arr_addr_6 > 0) ? solix_vm_array_len(ctx, arr_addr_6) : 0u;
+    int* prim_vec_6 = (prim_cnt_6 > 0u) ? (int*)calloc(prim_cnt_6, sizeof(int)) : NULL;
+    if (prim_vec_6 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_6; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_6, elem_idx);
+            prim_vec_6[elem_idx] = (int)raw_val;
+        }
+    }
+    uint32_t arr_addr_7 = solix_cvalue_as_ref(args[7]);
+    uint32_t prim_cnt_7 = (ctx != NULL && arr_addr_7 > 0) ? solix_vm_array_len(ctx, arr_addr_7) : 0u;
+    bool* prim_vec_7 = (prim_cnt_7 > 0u) ? (bool*)calloc(prim_cnt_7, sizeof(bool)) : NULL;
+    if (prim_vec_7 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_7; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_7, elem_idx);
+            prim_vec_7[elem_idx] = (raw_val != 0u);
+        }
+    }
+    int32_t call_result = (int32_t)GuiTextInputBox(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, str_ptr_2, char_buf_3, (int)solix_cvalue_as_i32(args[4]), str_ptr_5, prim_vec_6, prim_vec_7);
+    if (char_buf_3 != NULL && ctx != NULL && char_arr_cnt_3 > 0u) {
+        char_buf_3[char_cap_3 - 1u] = '\0';
+        uint32_t updated_str = solix_vm_alloc_string(ctx, char_buf_3);
+        if (updated_str != 0u) { solix_vm_array_set_u64(ctx, arr_addr_3, 0u, (uint64_t)updated_str); }
+    }
+    if (prim_vec_6 != NULL && ctx != NULL && arr_addr_6 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_6; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_6, elem_idx, (uint64_t)prim_vec_6[elem_idx]);
+        }
+    }
+    if (prim_vec_7 != NULL && ctx != NULL && arr_addr_7 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_7; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_7, elem_idx, prim_vec_7[elem_idx] ? 1u : 0u);
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (str_ptr_2 != NULL) { free(str_ptr_2); }
+    if (char_buf_3 != NULL) { free(char_buf_3); }
+    if (str_ptr_5 != NULL) { free(str_ptr_5); }
+    if (prim_vec_6 != NULL) { free(prim_vec_6); }
+    if (prim_vec_7 != NULL) { free(prim_vec_7); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiTextInputBox_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2, uint32_t arg_3, int32_t arg_4, uint32_t arg_5, uint32_t arg_6, uint32_t arg_7) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[8] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)), ((arg_3) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_3)), solix_cvalue_i32(arg_4), ((arg_5) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_5)), ((arg_6) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_6)), ((arg_7) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_7)) };
+    SolixCValue res_val = Raylib_GuiTextInputBox(vm_context, c_args, 8u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiColorPicker(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiColorPicker expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t color_addr_2 = solix_cvalue_as_ref(args[2]);
+    Color color_mut_2 = unpack_color(vm_context, color_addr_2);
+    int32_t call_result = (int32_t)GuiColorPicker(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, &color_mut_2);
+    writeback_color(vm_context, color_addr_2, &color_mut_2);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiColorPicker_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)) };
+    SolixCValue res_val = Raylib_GuiColorPicker(vm_context, c_args, 3u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiColorPanel(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiColorPanel expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t color_addr_2 = solix_cvalue_as_ref(args[2]);
+    Color color_mut_2 = unpack_color(vm_context, color_addr_2);
+    int32_t call_result = (int32_t)GuiColorPanel(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, &color_mut_2);
+    writeback_color(vm_context, color_addr_2, &color_mut_2);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiColorPanel_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)) };
+    SolixCValue res_val = Raylib_GuiColorPanel(vm_context, c_args, 3u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiColorBarAlpha(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiColorBarAlpha expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t prim_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    float* prim_vec_2 = (prim_cnt_2 > 0u) ? (float*)calloc(prim_cnt_2, sizeof(float)) : NULL;
+    if (prim_vec_2 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_2, elem_idx);
+            prim_vec_2[elem_idx] = solix_rl_bits_to_float_array(raw_val);
+        }
+    }
+    int32_t call_result = (int32_t)GuiColorBarAlpha(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, prim_vec_2);
+    if (prim_vec_2 != NULL && ctx != NULL && arr_addr_2 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_2, elem_idx, solix_rl_f32_as_f64_bits(prim_vec_2[elem_idx]));
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (prim_vec_2 != NULL) { free(prim_vec_2); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiColorBarAlpha_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)) };
+    SolixCValue res_val = Raylib_GuiColorBarAlpha(vm_context, c_args, 3u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiColorBarHue(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiColorBarHue expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t arr_addr_2 = solix_cvalue_as_ref(args[2]);
+    uint32_t prim_cnt_2 = (ctx != NULL && arr_addr_2 > 0) ? solix_vm_array_len(ctx, arr_addr_2) : 0u;
+    float* prim_vec_2 = (prim_cnt_2 > 0u) ? (float*)calloc(prim_cnt_2, sizeof(float)) : NULL;
+    if (prim_vec_2 != NULL) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            uint64_t raw_val = solix_vm_array_get_u64(ctx, arr_addr_2, elem_idx);
+            prim_vec_2[elem_idx] = solix_rl_bits_to_float_array(raw_val);
+        }
+    }
+    int32_t call_result = (int32_t)GuiColorBarHue(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, prim_vec_2);
+    if (prim_vec_2 != NULL && ctx != NULL && arr_addr_2 > 0) {
+        for (uint32_t elem_idx = 0; elem_idx < prim_cnt_2; elem_idx++) {
+            solix_vm_array_set_u64(ctx, arr_addr_2, elem_idx, solix_rl_f32_as_f64_bits(prim_vec_2[elem_idx]));
+        }
+    }
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    if (prim_vec_2 != NULL) { free(prim_vec_2); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiColorBarHue_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)) };
+    SolixCValue res_val = Raylib_GuiColorBarHue(vm_context, c_args, 3u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiColorPickerHSV(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiColorPickerHSV expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t vector3_addr_2 = solix_cvalue_as_ref(args[2]);
+    Vector3 vector3_mut_2 = unpack_vector3(vm_context, vector3_addr_2);
+    int32_t call_result = (int32_t)GuiColorPickerHSV(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, &vector3_mut_2);
+    writeback_vector3(vm_context, vector3_addr_2, &vector3_mut_2);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiColorPickerHSV_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)) };
+    SolixCValue res_val = Raylib_GuiColorPickerHSV(vm_context, c_args, 3u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
+static SolixCValue Raylib_GuiColorPanelHSV(
+    void* vm_context,
+    const SolixCValue* args,
+    uint32_t arg_count,
+    SolixCValue* out_error
+) {
+    (void)vm_context;
+    (void)args;
+    (void)arg_count;
+    (void)out_error;
+    if (args == NULL || arg_count < 3u) {
+        const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+        if (ctx != NULL) { solix_vm_set_error(vm_context, out_error, "GuiColorPanelHSV expected 3 arguments"); }
+        return solix_cvalue_null();
+    }
+    const SolixVmContext* ctx = solix_vm_context_from_ptr(vm_context);
+    uint32_t str_addr_1 = solix_cvalue_as_ref(args[1]);
+    char* str_ptr_1 = (ctx != NULL && str_addr_1 > 0) ? solix_vm_read_string_alloc(ctx, str_addr_1, NULL) : NULL;
+    uint32_t vector3_addr_2 = solix_cvalue_as_ref(args[2]);
+    Vector3 vector3_mut_2 = unpack_vector3(vm_context, vector3_addr_2);
+    int32_t call_result = (int32_t)GuiColorPanelHSV(unpack_rectangle(vm_context, solix_cvalue_as_ref(args[0])), str_ptr_1, &vector3_mut_2);
+    writeback_vector3(vm_context, vector3_addr_2, &vector3_mut_2);
+    if (str_ptr_1 != NULL) { free(str_ptr_1); }
+    return solix_cvalue_i32(call_result);
+}
+
+static int32_t Raylib_GuiColorPanelHSV_unboxed(void* vm_context, uint32_t this_ref, uint32_t arg_0, uint32_t arg_1, uint32_t arg_2) {
+    (void)this_ref;
+    SolixCValue err_val = solix_cvalue_null();
+    SolixCValue c_args[3] = { ((arg_0) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_0)), ((arg_1) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_1)), ((arg_2) == 0u ? solix_cvalue_null() : solix_cvalue_ref(arg_2)) };
+    SolixCValue res_val = Raylib_GuiColorPanelHSV(vm_context, c_args, 3u, &err_val);
+    return solix_cvalue_as_i32(res_val);
+}
+
 static SolixCValue Raylib_UploadMeshQuads(
     void* vm_context,
     const SolixCValue* args,
@@ -27533,7 +29859,16 @@ SOLIX_EXPORT_NATIVES_BEGIN()
     static const uint8_t p_abi_120[5] = { SOLIX_ABI_F32, SOLIX_ABI_F32, SOLIX_ABI_F32, SOLIX_ABI_F32, SOLIX_ABI_F32 };
     static const uint8_t p_abi_121[3] = { SOLIX_ABI_REF, SOLIX_ABI_F32, SOLIX_ABI_F32 };
     static const uint8_t p_abi_122[4] = { SOLIX_ABI_F64, SOLIX_ABI_F64, SOLIX_ABI_F64, SOLIX_ABI_F64 };
-    static const uint8_t p_abi_123[5] = { SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_I32 };
+    static const uint8_t p_abi_123[3] = { SOLIX_ABI_REF, SOLIX_ABI_I32, SOLIX_ABI_BOOL };
+    static const uint8_t p_abi_124[4] = { SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_BOOL };
+    static const uint8_t p_abi_125[6] = { SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_I32, SOLIX_ABI_I32, SOLIX_ABI_BOOL };
+    static const uint8_t p_abi_126[5] = { SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_BOOL };
+    static const uint8_t p_abi_127[4] = { SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_I32, SOLIX_ABI_BOOL };
+    static const uint8_t p_abi_128[6] = { SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_F32, SOLIX_ABI_F32 };
+    static const uint8_t p_abi_129[5] = { SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_F32, SOLIX_ABI_I32, SOLIX_ABI_REF };
+    static const uint8_t p_abi_130[6] = { SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_I32, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF };
+    static const uint8_t p_abi_131[8] = { SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_I32, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF };
+    static const uint8_t p_abi_132[5] = { SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_REF, SOLIX_ABI_I32 };
     SOLIX_EXPORT_NATIVE_ABI("raylib::InitWindow", Raylib_InitWindow, (const void*)Raylib_InitWindow_unboxed, p_abi_0, 3u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
     SOLIX_EXPORT_NATIVE_ABI("InitWindow", Raylib_InitWindow, (const void*)Raylib_InitWindow_unboxed, p_abi_0, 3u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
     SOLIX_EXPORT_NATIVE_ABI("raylib::CloseWindow", Raylib_CloseWindow, (const void*)Raylib_CloseWindow_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
@@ -29390,7 +31725,129 @@ SOLIX_EXPORT_NATIVES_BEGIN()
     SOLIX_EXPORT_NATIVE_ABI("MatrixCompose", Raylib_MatrixCompose, (const void*)Raylib_MatrixCompose_unboxed, p_abi_17, 3u, SOLIX_ABI_REF, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
     SOLIX_EXPORT_NATIVE_ABI("raylib::MatrixDecompose", Raylib_MatrixDecompose, (const void*)Raylib_MatrixDecompose_unboxed, p_abi_25, 4u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
     SOLIX_EXPORT_NATIVE_ABI("MatrixDecompose", Raylib_MatrixDecompose, (const void*)Raylib_MatrixDecompose_unboxed, p_abi_25, 4u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
-    SOLIX_EXPORT_NATIVE_ABI("raylib::UploadMeshQuads", Raylib_UploadMeshQuads, (const void*)Raylib_UploadMeshQuads_unboxed, p_abi_123, 5u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
-    SOLIX_EXPORT_NATIVE_ABI("UploadMeshQuads", Raylib_UploadMeshQuads, (const void*)Raylib_UploadMeshQuads_unboxed, p_abi_123, 5u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiEnable", Raylib_GuiEnable, (const void*)Raylib_GuiEnable_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiEnable", Raylib_GuiEnable, (const void*)Raylib_GuiEnable_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiDisable", Raylib_GuiDisable, (const void*)Raylib_GuiDisable_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiDisable", Raylib_GuiDisable, (const void*)Raylib_GuiDisable_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiLock", Raylib_GuiLock, (const void*)Raylib_GuiLock_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiLock", Raylib_GuiLock, (const void*)Raylib_GuiLock_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiUnlock", Raylib_GuiUnlock, (const void*)Raylib_GuiUnlock_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiUnlock", Raylib_GuiUnlock, (const void*)Raylib_GuiUnlock_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiIsLocked", Raylib_GuiIsLocked, (const void*)Raylib_GuiIsLocked_unboxed, NULL, 0u, SOLIX_ABI_BOOL, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiIsLocked", Raylib_GuiIsLocked, (const void*)Raylib_GuiIsLocked_unboxed, NULL, 0u, SOLIX_ABI_BOOL, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiSetAlpha", Raylib_GuiSetAlpha, (const void*)Raylib_GuiSetAlpha_unboxed, p_abi_5, 1u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiSetAlpha", Raylib_GuiSetAlpha, (const void*)Raylib_GuiSetAlpha_unboxed, p_abi_5, 1u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiSetState", Raylib_GuiSetState, (const void*)Raylib_GuiSetState_unboxed, p_abi_1, 1u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiSetState", Raylib_GuiSetState, (const void*)Raylib_GuiSetState_unboxed, p_abi_1, 1u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiGetState", Raylib_GuiGetState, (const void*)Raylib_GuiGetState_unboxed, NULL, 0u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiGetState", Raylib_GuiGetState, (const void*)Raylib_GuiGetState_unboxed, NULL, 0u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiSetFont", Raylib_GuiSetFont, (const void*)Raylib_GuiSetFont_unboxed, p_abi_2, 1u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiSetFont", Raylib_GuiSetFont, (const void*)Raylib_GuiSetFont_unboxed, p_abi_2, 1u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiGetFont", Raylib_GuiGetFont, (const void*)Raylib_GuiGetFont_unboxed, NULL, 0u, SOLIX_ABI_REF, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiGetFont", Raylib_GuiGetFont, (const void*)Raylib_GuiGetFont_unboxed, NULL, 0u, SOLIX_ABI_REF, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiSetStyle", Raylib_GuiSetStyle, (const void*)Raylib_GuiSetStyle_unboxed, p_abi_13, 3u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiSetStyle", Raylib_GuiSetStyle, (const void*)Raylib_GuiSetStyle_unboxed, p_abi_13, 3u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiGetStyle", Raylib_GuiGetStyle, (const void*)Raylib_GuiGetStyle_unboxed, p_abi_4, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiGetStyle", Raylib_GuiGetStyle, (const void*)Raylib_GuiGetStyle_unboxed, p_abi_4, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiLoadStyle", Raylib_GuiLoadStyle, (const void*)Raylib_GuiLoadStyle_unboxed, p_abi_2, 1u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiLoadStyle", Raylib_GuiLoadStyle, (const void*)Raylib_GuiLoadStyle_unboxed, p_abi_2, 1u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiLoadStyleFromMemory", Raylib_GuiLoadStyleFromMemory, (const void*)Raylib_GuiLoadStyleFromMemory_unboxed, p_abi_3, 2u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiLoadStyleFromMemory", Raylib_GuiLoadStyleFromMemory, (const void*)Raylib_GuiLoadStyleFromMemory_unboxed, p_abi_3, 2u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiLoadStyleDefault", Raylib_GuiLoadStyleDefault, (const void*)Raylib_GuiLoadStyleDefault_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiLoadStyleDefault", Raylib_GuiLoadStyleDefault, (const void*)Raylib_GuiLoadStyleDefault_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiEnableTooltip", Raylib_GuiEnableTooltip, (const void*)Raylib_GuiEnableTooltip_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiEnableTooltip", Raylib_GuiEnableTooltip, (const void*)Raylib_GuiEnableTooltip_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiDisableTooltip", Raylib_GuiDisableTooltip, (const void*)Raylib_GuiDisableTooltip_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiDisableTooltip", Raylib_GuiDisableTooltip, (const void*)Raylib_GuiDisableTooltip_unboxed, NULL, 0u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiSetTooltip", Raylib_GuiSetTooltip, (const void*)Raylib_GuiSetTooltip_unboxed, p_abi_2, 1u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiSetTooltip", Raylib_GuiSetTooltip, (const void*)Raylib_GuiSetTooltip_unboxed, p_abi_2, 1u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiIconText", Raylib_GuiIconText, (const void*)Raylib_GuiIconText_unboxed, p_abi_84, 2u, SOLIX_ABI_REF, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiIconText", Raylib_GuiIconText, (const void*)Raylib_GuiIconText_unboxed, p_abi_84, 2u, SOLIX_ABI_REF, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiSetIconScale", Raylib_GuiSetIconScale, (const void*)Raylib_GuiSetIconScale_unboxed, p_abi_1, 1u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiSetIconScale", Raylib_GuiSetIconScale, (const void*)Raylib_GuiSetIconScale_unboxed, p_abi_1, 1u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiGetIcons", Raylib_GuiGetIcons, (const void*)Raylib_GuiGetIcons_unboxed, NULL, 0u, SOLIX_ABI_I64, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiGetIcons", Raylib_GuiGetIcons, (const void*)Raylib_GuiGetIcons_unboxed, NULL, 0u, SOLIX_ABI_I64, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiLoadIcons", Raylib_GuiLoadIcons, (const void*)Raylib_GuiLoadIcons_unboxed, p_abi_92, 2u, SOLIX_ABI_I64, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiLoadIcons", Raylib_GuiLoadIcons, (const void*)Raylib_GuiLoadIcons_unboxed, p_abi_92, 2u, SOLIX_ABI_I64, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiLoadIconsFromMemory", Raylib_GuiLoadIconsFromMemory, (const void*)Raylib_GuiLoadIconsFromMemory_unboxed, p_abi_123, 3u, SOLIX_ABI_I64, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiLoadIconsFromMemory", Raylib_GuiLoadIconsFromMemory, (const void*)Raylib_GuiLoadIconsFromMemory_unboxed, p_abi_123, 3u, SOLIX_ABI_I64, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiDrawIcon", Raylib_GuiDrawIcon, (const void*)Raylib_GuiDrawIcon_unboxed, p_abi_22, 5u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiDrawIcon", Raylib_GuiDrawIcon, (const void*)Raylib_GuiDrawIcon_unboxed, p_abi_22, 5u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiGetTextWidth", Raylib_GuiGetTextWidth, (const void*)Raylib_GuiGetTextWidth_unboxed, p_abi_2, 1u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiGetTextWidth", Raylib_GuiGetTextWidth, (const void*)Raylib_GuiGetTextWidth_unboxed, p_abi_2, 1u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiWindowBox", Raylib_GuiWindowBox, (const void*)Raylib_GuiWindowBox_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiWindowBox", Raylib_GuiWindowBox, (const void*)Raylib_GuiWindowBox_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiGroupBox", Raylib_GuiGroupBox, (const void*)Raylib_GuiGroupBox_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiGroupBox", Raylib_GuiGroupBox, (const void*)Raylib_GuiGroupBox_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiLine", Raylib_GuiLine, (const void*)Raylib_GuiLine_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiLine", Raylib_GuiLine, (const void*)Raylib_GuiLine_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiPanel", Raylib_GuiPanel, (const void*)Raylib_GuiPanel_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiPanel", Raylib_GuiPanel, (const void*)Raylib_GuiPanel_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiScrollPanel", Raylib_GuiScrollPanel, (const void*)Raylib_GuiScrollPanel_unboxed, p_abi_29, 5u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiScrollPanel", Raylib_GuiScrollPanel, (const void*)Raylib_GuiScrollPanel_unboxed, p_abi_29, 5u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiLabel", Raylib_GuiLabel, (const void*)Raylib_GuiLabel_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiLabel", Raylib_GuiLabel, (const void*)Raylib_GuiLabel_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiButton", Raylib_GuiButton, (const void*)Raylib_GuiButton_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiButton", Raylib_GuiButton, (const void*)Raylib_GuiButton_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiLabelButton", Raylib_GuiLabelButton, (const void*)Raylib_GuiLabelButton_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiLabelButton", Raylib_GuiLabelButton, (const void*)Raylib_GuiLabelButton_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiToggle", Raylib_GuiToggle, (const void*)Raylib_GuiToggle_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiToggle", Raylib_GuiToggle, (const void*)Raylib_GuiToggle_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiToggleGroup", Raylib_GuiToggleGroup, (const void*)Raylib_GuiToggleGroup_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiToggleGroup", Raylib_GuiToggleGroup, (const void*)Raylib_GuiToggleGroup_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiToggleSlider", Raylib_GuiToggleSlider, (const void*)Raylib_GuiToggleSlider_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiToggleSlider", Raylib_GuiToggleSlider, (const void*)Raylib_GuiToggleSlider_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiCheckBox", Raylib_GuiCheckBox, (const void*)Raylib_GuiCheckBox_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiCheckBox", Raylib_GuiCheckBox, (const void*)Raylib_GuiCheckBox_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiComboBox", Raylib_GuiComboBox, (const void*)Raylib_GuiComboBox_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiComboBox", Raylib_GuiComboBox, (const void*)Raylib_GuiComboBox_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiDropdownBox", Raylib_GuiDropdownBox, (const void*)Raylib_GuiDropdownBox_unboxed, p_abi_124, 4u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiDropdownBox", Raylib_GuiDropdownBox, (const void*)Raylib_GuiDropdownBox_unboxed, p_abi_124, 4u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiSpinner", Raylib_GuiSpinner, (const void*)Raylib_GuiSpinner_unboxed, p_abi_125, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiSpinner", Raylib_GuiSpinner, (const void*)Raylib_GuiSpinner_unboxed, p_abi_125, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiValueBox", Raylib_GuiValueBox, (const void*)Raylib_GuiValueBox_unboxed, p_abi_125, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiValueBox", Raylib_GuiValueBox, (const void*)Raylib_GuiValueBox_unboxed, p_abi_125, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiValueBoxFloat", Raylib_GuiValueBoxFloat, (const void*)Raylib_GuiValueBoxFloat_unboxed, p_abi_126, 5u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiValueBoxFloat", Raylib_GuiValueBoxFloat, (const void*)Raylib_GuiValueBoxFloat_unboxed, p_abi_126, 5u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiTextBox", Raylib_GuiTextBox, (const void*)Raylib_GuiTextBox_unboxed, p_abi_127, 4u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiTextBox", Raylib_GuiTextBox, (const void*)Raylib_GuiTextBox_unboxed, p_abi_127, 4u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiSlider", Raylib_GuiSlider, (const void*)Raylib_GuiSlider_unboxed, p_abi_128, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiSlider", Raylib_GuiSlider, (const void*)Raylib_GuiSlider_unboxed, p_abi_128, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiSliderBar", Raylib_GuiSliderBar, (const void*)Raylib_GuiSliderBar_unboxed, p_abi_128, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiSliderBar", Raylib_GuiSliderBar, (const void*)Raylib_GuiSliderBar_unboxed, p_abi_128, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiProgressBar", Raylib_GuiProgressBar, (const void*)Raylib_GuiProgressBar_unboxed, p_abi_128, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiProgressBar", Raylib_GuiProgressBar, (const void*)Raylib_GuiProgressBar_unboxed, p_abi_128, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiStatusBar", Raylib_GuiStatusBar, (const void*)Raylib_GuiStatusBar_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiStatusBar", Raylib_GuiStatusBar, (const void*)Raylib_GuiStatusBar_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiDummyRec", Raylib_GuiDummyRec, (const void*)Raylib_GuiDummyRec_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiDummyRec", Raylib_GuiDummyRec, (const void*)Raylib_GuiDummyRec_unboxed, p_abi_7, 2u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiGrid", Raylib_GuiGrid, (const void*)Raylib_GuiGrid_unboxed, p_abi_129, 5u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiGrid", Raylib_GuiGrid, (const void*)Raylib_GuiGrid_unboxed, p_abi_129, 5u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiListView", Raylib_GuiListView, (const void*)Raylib_GuiListView_unboxed, p_abi_25, 4u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiListView", Raylib_GuiListView, (const void*)Raylib_GuiListView_unboxed, p_abi_25, 4u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiListViewEx", Raylib_GuiListViewEx, (const void*)Raylib_GuiListViewEx_unboxed, p_abi_130, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiListViewEx", Raylib_GuiListViewEx, (const void*)Raylib_GuiListViewEx_unboxed, p_abi_130, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiTabBar", Raylib_GuiTabBar, (const void*)Raylib_GuiTabBar_unboxed, p_abi_25, 4u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiTabBar", Raylib_GuiTabBar, (const void*)Raylib_GuiTabBar_unboxed, p_abi_25, 4u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiTabBarEx", Raylib_GuiTabBarEx, (const void*)Raylib_GuiTabBarEx_unboxed, p_abi_130, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiTabBarEx", Raylib_GuiTabBarEx, (const void*)Raylib_GuiTabBarEx_unboxed, p_abi_130, 6u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiMessageBox", Raylib_GuiMessageBox, (const void*)Raylib_GuiMessageBox_unboxed, p_abi_29, 5u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiMessageBox", Raylib_GuiMessageBox, (const void*)Raylib_GuiMessageBox_unboxed, p_abi_29, 5u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiTextInputBox", Raylib_GuiTextInputBox, (const void*)Raylib_GuiTextInputBox_unboxed, p_abi_131, 8u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiTextInputBox", Raylib_GuiTextInputBox, (const void*)Raylib_GuiTextInputBox_unboxed, p_abi_131, 8u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiColorPicker", Raylib_GuiColorPicker, (const void*)Raylib_GuiColorPicker_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiColorPicker", Raylib_GuiColorPicker, (const void*)Raylib_GuiColorPicker_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiColorPanel", Raylib_GuiColorPanel, (const void*)Raylib_GuiColorPanel_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiColorPanel", Raylib_GuiColorPanel, (const void*)Raylib_GuiColorPanel_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiColorBarAlpha", Raylib_GuiColorBarAlpha, (const void*)Raylib_GuiColorBarAlpha_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiColorBarAlpha", Raylib_GuiColorBarAlpha, (const void*)Raylib_GuiColorBarAlpha_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiColorBarHue", Raylib_GuiColorBarHue, (const void*)Raylib_GuiColorBarHue_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiColorBarHue", Raylib_GuiColorBarHue, (const void*)Raylib_GuiColorBarHue_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiColorPickerHSV", Raylib_GuiColorPickerHSV, (const void*)Raylib_GuiColorPickerHSV_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiColorPickerHSV", Raylib_GuiColorPickerHSV, (const void*)Raylib_GuiColorPickerHSV_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::GuiColorPanelHSV", Raylib_GuiColorPanelHSV, (const void*)Raylib_GuiColorPanelHSV_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("GuiColorPanelHSV", Raylib_GuiColorPanelHSV, (const void*)Raylib_GuiColorPanelHSV_unboxed, p_abi_17, 3u, SOLIX_ABI_I32, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("raylib::UploadMeshQuads", Raylib_UploadMeshQuads, (const void*)Raylib_UploadMeshQuads_unboxed, p_abi_132, 5u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
+    SOLIX_EXPORT_NATIVE_ABI("UploadMeshQuads", Raylib_UploadMeshQuads, (const void*)Raylib_UploadMeshQuads_unboxed, p_abi_132, 5u, SOLIX_ABI_VOID, SOLIX_ABI_FLAG_VM_CTX | SOLIX_ABI_FLAG_THIS_REF)
 SOLIX_EXPORT_NATIVES_END()
 
