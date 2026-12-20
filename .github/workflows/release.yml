@@ -159,7 +159,14 @@ jobs:
           echo "$HOME/.solix/bin" >> "$GITHUB_PATH"
 
       - name: Build Raylib release package (macOS)
-        run: solix build --profile release --platform host
+        run: |
+          set -euo pipefail
+          # Workaround: solix Phase 0 preflight checks for 'docker' on PATH even when docker=false on host builds.
+          SHIM_DIR="$RUNNER_TEMP/docker-shim"
+          mkdir -p "$SHIM_DIR"
+          printf '#!/bin/sh\necho 27.0.0\n' > "$SHIM_DIR/docker"
+          chmod +x "$SHIM_DIR/docker"
+          PATH="$SHIM_DIR:$PATH" solix build --profile release --platform host
 
       - name: Extract macOS native dylib from .slxp
         run: |
