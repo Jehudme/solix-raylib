@@ -9,9 +9,237 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    uses: Jehudme/solix-language/.github/workflows/reusable-package-release.yml@dev
-    with:
-      solix_version: dev
-      apt_packages: libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev
-      platform: host
+  build-linux:
+    name: Build Linux (x86_64-unknown-linux-gnu)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install X11 and OpenGL dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y cmake libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev
+
+      - name: Install Solix toolchain (dev)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.solix/bin" /tmp/solix-extract
+          ASSET_URL=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/Jehudme/solix-language/releases/tags/dev" \
+            | grep -Eo 'https://[^"]+solix-toolchain-x86_64-unknown-linux-gnu\.tar\.(gz|xz)' | head -n1)
+          if [ -z "$ASSET_URL" ]; then
+            echo "Failed to resolve Linux Solix dev asset URL" >&2
+            exit 1
+          fi
+          case "$ASSET_URL" in
+            *.tar.xz) curl -fsSL "$ASSET_URL" -o /tmp/solix.tar.xz && tar -xJf /tmp/solix.tar.xz -C /tmp/solix-extract ;;
+            *)        curl -fsSL "$ASSET_URL" -o /tmp/solix.tar.gz && tar -xzf /tmp/solix.tar.gz -C /tmp/solix-extract ;;
+          esac
+          SOLIX_BIN=$(find /tmp/solix-extract -type f -name solix | head -n1)
+          cp "$SOLIX_BIN" "$HOME/.solix/bin/solix"
+          chmod +x "$HOME/.solix/bin/solix"
+          echo "$HOME/.solix/bin" >> "$GITHUB_PATH"
+
+      - name: Build Raylib release package (Linux)
+        run: solix build --profile release --platform host
+
+      - name: Upload Linux .slxp artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: raylib-linux-slxp
+          path: build/release/raylib.slxp
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows (x86_64-pc-windows-msvc)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python (with python3 alias)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ensure python3.exe exists for pre_compile
+        shell: pwsh
+        run: |
+          $pyExe = (Get-Command python).Source
+          $pyDir = Split-Path -Parent $pyExe
+          $py3Exe = Join-Path $pyDir "python3.exe"
+          if (-not (Test-Path $py3Exe)) {
+            New-Item -ItemType HardLink -Path $py3Exe -Target $pyExe | Out-Null
+          }
+          python3 --version
+
+      - name: Install Solix toolchain (dev)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN" }
+          $release = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/Jehudme/solix-language/releases/tags/dev"
+          $asset = $release.assets | Where-Object { $_.name -eq "solix-toolchain-x86_64-pc-windows-msvc.zip" } | Select-Object -First 1
+          if (-not $asset) { throw "Failed to resolve Windows Solix dev asset URL" }
+          $zipPath = Join-Path $env:RUNNER_TEMP "solix-win.zip"
+          $extractDir = Join-Path $env:RUNNER_TEMP "solix-win"
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath
+          Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
+          $solixExe = Get-ChildItem -Path $extractDir -Recurse -Filter "solix.exe" | Select-Object -First 1
+          if (-not $solixExe) { throw "solix.exe not found in extracted archive" }
+          $solixBinDir = $solixExe.Directory.FullName
+          $solixBinDir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Build Raylib release package (Windows)
+        shell: pwsh
+        run: solix build --profile release --platform host
+
+      - name: Extract Windows native DLLs from .slxp
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $stageDir = Join-Path $env:RUNNER_TEMP "win-native"
+          $outDir = Join-Path $env:RUNNER_TEMP "win-native-upload"
+          New-Item -ItemType Directory -Force -Path $stageDir, $outDir | Out-Null
+          $zipCopy = Join-Path $env:RUNNER_TEMP "raylib-win.zip"
+          Copy-Item "build\release\raylib.slxp" $zipCopy -Force
+          Expand-Archive -Path $zipCopy -DestinationPath $stageDir -Force
+          $dlls = Get-ChildItem -Path (Join-Path $stageDir "bin\x86_64-pc-windows-msvc") -File -Filter "*.dll"
+          if (-not $dlls) { throw "No Windows DLLs produced in bin/x86_64-pc-windows-msvc/" }
+          Copy-Item -Path $dlls.FullName -Destination $outDir -Force
+          Get-ChildItem $outDir
+
+      - name: Upload Windows native artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: raylib-windows-native
+          path: ${{ runner.temp }}/win-native-upload/*
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS (aarch64-apple-darwin)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Solix toolchain (dev or v3.10.0 fallback)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.solix/bin" /tmp/solix-extract
+          ASSET_URL=""
+          for TAG in dev v3.10.0; do
+            ASSET_URL=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
+              "https://api.github.com/repos/Jehudme/solix-language/releases/tags/${TAG}" \
+              | grep -Eo 'https://[^"]+solix-toolchain-aarch64-apple-darwin\.tar\.(gz|xz)' | head -n1 || true)
+            if [ -n "$ASSET_URL" ]; then
+              echo "Using Solix toolchain from tag: ${TAG}"
+              break
+            fi
+          done
+          if [ -z "$ASSET_URL" ]; then
+            echo "Failed to resolve macOS Solix asset URL" >&2
+            exit 1
+          fi
+          case "$ASSET_URL" in
+            *.tar.xz) curl -fsSL "$ASSET_URL" -o /tmp/solix.tar.xz && tar -xJf /tmp/solix.tar.xz -C /tmp/solix-extract ;;
+            *)        curl -fsSL "$ASSET_URL" -o /tmp/solix.tar.gz && tar -xzf /tmp/solix.tar.gz -C /tmp/solix-extract ;;
+          esac
+          SOLIX_BIN=$(find /tmp/solix-extract -type f -name solix | head -n1)
+          cp "$SOLIX_BIN" "$HOME/.solix/bin/solix"
+          chmod +x "$HOME/.solix/bin/solix"
+          echo "$HOME/.solix/bin" >> "$GITHUB_PATH"
+
+      - name: Build Raylib release package (macOS)
+        run: solix build --profile release --platform host
+
+      - name: Extract macOS native dylib from .slxp
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mac-native" "$RUNNER_TEMP/mac-native-upload"
+          unzip -q build/release/raylib.slxp -d "$RUNNER_TEMP/mac-native"
+          cp "$RUNNER_TEMP/mac-native/bin/aarch64-apple-darwin/"*.dylib "$RUNNER_TEMP/mac-native-upload/"
+          ls -la "$RUNNER_TEMP/mac-native-upload/"
+
+      - name: Upload macOS native artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: raylib-macos-native
+          path: ${{ runner.temp }}/mac-native-upload/*
+          if-no-files-found: error
+
+  publish:
+    name: Merge & Publish Multi-OS .slxp
+    needs:
+      - build-linux
+      - build-windows
+      - build-macos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/release-inputs
+
+      - name: Merge Linux, Windows, and macOS natives into release .slxp
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          TAG_VER="${TAG_NAME#v}"
+          OUT_ASSET="raylib-${TAG_VER}-release.slxp"
+          python3 - <<'PY'
+          import os
+          import zipfile
+          from pathlib import Path
+
+          inputs = Path(os.environ["RUNNER_TEMP"]) / "release-inputs"
+          src_slxp = inputs / "raylib-linux-slxp" / "raylib.slxp"
+          win_dir = inputs / "raylib-windows-native"
+          mac_dir = inputs / "raylib-macos-native"
+          tag_ver = os.environ["TAG_NAME"].removeprefix("v")
+          out_slxp = Path(f"raylib-{tag_ver}-release.slxp")
+
+          additions: dict[str, Path] = {}
+          for p in sorted(win_dir.iterdir()):
+              if p.is_file():
+                  additions[f"bin/x86_64-pc-windows-msvc/{p.name}"] = p
+          for p in sorted(mac_dir.iterdir()):
+              if p.is_file():
+                  additions[f"bin/aarch64-apple-darwin/{p.name}"] = p
+
+          with zipfile.ZipFile(src_slxp, "r") as zin, zipfile.ZipFile(out_slxp, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+              for info in zin.infolist():
+                  if info.filename in additions:
+                      continue
+                  zout.writestr(info, zin.read(info.filename))
+              for arcname, fpath in additions.items():
+                  zout.write(fpath, arcname=arcname)
+          PY
+          echo "=== Merged archive contents ==="
+          unzip -l "$OUT_ASSET"
+          unzip -l "$OUT_ASSET" | grep -q "bin/x86_64-unknown-linux-gnu/lib__native_raylib.so"
+          unzip -l "$OUT_ASSET" | grep -q "bin/x86_64-pc-windows-msvc/__native_raylib.dll"
+          unzip -l "$OUT_ASSET" | grep -q "bin/aarch64-apple-darwin/lib__native_raylib.dylib"
+          echo "asset=$OUT_ASSET" >> "$GITHUB_OUTPUT"
+        id: pkg
+
+      - name: Upload asset to GitHub Release (clobber existing version)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+          RELEASE_ASSET: ${{ steps.pkg.outputs.asset }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG_NAME" "$RELEASE_ASSET" --repo "$GITHUB_REPOSITORY" --clobber \
+            || gh release create "$TAG_NAME" "$RELEASE_ASSET" --repo "$GITHUB_REPOSITORY" --generate-notes
