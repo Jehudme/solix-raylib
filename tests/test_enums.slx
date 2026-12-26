@@ -1,180 +1,174 @@
+package raylib.tests;
+
 import raylib.*;
+import solix_test.*;
 
+@TestSuite("Enums & Constants")
 public class TestEnums {
-    public static int32 run_all_tests() {
-        if (!TestEnums::test_global_constants()) {
-            return 1;
-        }
-        if (!TestEnums::test_raylib_enums()) {
-            return 2;
-        }
-        if (!TestEnums::test_rlgl_enums()) {
-            return 3;
-        }
-        return 0;
-    }
-
-    public static bool test_global_constants() {
+    @Test
+    @Order(201)
+    public static void test_global_constants() {
         if (RAYLIB_VERSION_MAJOR != 6 || RAYLIB_VERSION_MINOR != 2 || RAYLIB_VERSION_PATCH != 0) {
-            return false;
+            Assert::fail("TestEnums::test_global_constants check #1 failed");
         }
         if (!TextIsEqual(RAYLIB_VERSION, "6.2") || !TextIsEqual(RLGL_VERSION, "6.0")) {
-            return false;
+            Assert::fail("TestEnums::test_global_constants check #2 failed");
         }
         if (PI < (float32)3.14 || PI > (float32)3.15) {
-            return false;
+            Assert::fail("TestEnums::test_global_constants check #3 failed");
         }
         if (DEG2RAD <= (float32)0.0 || RAD2DEG <= (float32)57.0) {
-            return false;
+            Assert::fail("TestEnums::test_global_constants check #4 failed");
         }
         if (RL_DEFAULT_BATCH_BUFFER_ELEMENTS != 8192 || RL_DEFAULT_BATCH_BUFFERS != 1) {
-            return false;
+            Assert::fail("TestEnums::test_global_constants check #5 failed");
         }
         if (RL_DEFAULT_BATCH_DRAWCALLS != 256 || RL_DEFAULT_BATCH_MAX_TEXTURE_UNITS != 4) {
-            return false;
+            Assert::fail("TestEnums::test_global_constants check #6 failed");
         }
         if (RL_MAX_MATRIX_STACK_SIZE != 32 || RL_MAX_SHADER_LOCATIONS != 32) {
-            return false;
+            Assert::fail("TestEnums::test_global_constants check #7 failed");
         }
         if (RL_TRIANGLES != 4 || RL_LINES != 1 || RL_QUADS != 7) {
-            return false;
+            Assert::fail("TestEnums::test_global_constants check #8 failed");
         }
-        return true;
     }
 
-    public static bool test_raylib_enums() {
+    @Test
+    @Order(202)
+    public static void test_raylib_enums() {
         // 1. ConfigFlags
         if (ConfigFlags::FLAG_VSYNC_HINT != 64 || ConfigFlags::FLAG_INTERLACED_HINT != 65536) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #1 failed");
         }
         // 2. TraceLogLevel
         if (TraceLogLevel::LOG_ALL != 0 || TraceLogLevel::LOG_NONE != 7) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #2 failed");
         }
         // 3. KeyboardKey
         if (KeyboardKey::KEY_NULL != 0 || KeyboardKey::KEY_SPACE != 32 || KeyboardKey::KEY_VOLUME_DOWN != 25) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #3 failed");
         }
         // 4. MouseButton
         if (MouseButton::MOUSE_BUTTON_LEFT != 0 || MouseButton::MOUSE_BUTTON_BACK != 6) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #4 failed");
         }
         // 5. MouseCursor
         if (MouseCursor::MOUSE_CURSOR_DEFAULT != 0 || MouseCursor::MOUSE_CURSOR_NOT_ALLOWED != 10) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #5 failed");
         }
         // 6. GamepadButton
         if (GamepadButton::GAMEPAD_BUTTON_UNKNOWN != 0 || GamepadButton::GAMEPAD_BUTTON_RIGHT_THUMB != 17) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #6 failed");
         }
         // 7. GamepadAxis
         if (GamepadAxis::GAMEPAD_AXIS_LEFT_X != 0 || GamepadAxis::GAMEPAD_AXIS_RIGHT_TRIGGER != 5) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #7 failed");
         }
         // 8. MaterialMapIndex
         if (MaterialMapIndex::MATERIAL_MAP_ALBEDO != 0 || MaterialMapIndex::MATERIAL_MAP_BRDF != 10) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #8 failed");
         }
         // 9. ShaderLocationIndex
         if (ShaderLocationIndex::SHADER_LOC_VERTEX_POSITION != 0 || ShaderLocationIndex::SHADER_LOC_VERTEX_INSTANCETRANSFORM != 29) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #9 failed");
         }
         // 10. ShaderUniformDataType
         if (ShaderUniformDataType::SHADER_UNIFORM_FLOAT != 0 || ShaderUniformDataType::SHADER_UNIFORM_SAMPLER2D != 12) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #10 failed");
         }
         // 11. ShaderAttributeDataType
         if (ShaderAttributeDataType::SHADER_ATTRIB_FLOAT != 0 || ShaderAttributeDataType::SHADER_ATTRIB_VEC4 != 3) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #11 failed");
         }
         // 12. PixelFormat
         if (PixelFormat::PIXELFORMAT_UNCOMPRESSED_GRAYSCALE != 1 || PixelFormat::PIXELFORMAT_COMPRESSED_ASTC_8x8_RGBA != 24) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #12 failed");
         }
         // 13. TextureFilter
         if (TextureFilter::TEXTURE_FILTER_POINT != 0 || TextureFilter::TEXTURE_FILTER_ANISOTROPIC_16X != 5) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #13 failed");
         }
         // 14. TextureWrap
         if (TextureWrap::TEXTURE_WRAP_REPEAT != 0 || TextureWrap::TEXTURE_WRAP_MIRROR_CLAMP != 3) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #14 failed");
         }
         // 15. CubemapLayout
         if (CubemapLayout::CUBEMAP_LAYOUT_AUTO_DETECT != 0 || CubemapLayout::CUBEMAP_LAYOUT_CROSS_FOUR_BY_THREE != 4) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #15 failed");
         }
         // 16. FontType
         if (FontType::FONT_DEFAULT != 0 || FontType::FONT_SDF != 2) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #16 failed");
         }
         // 17. BlendMode
         if (BlendMode::BLEND_ALPHA != 0 || BlendMode::BLEND_CUSTOM_SEPARATE != 7) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #17 failed");
         }
         // 18. Gesture
         if (Gesture::GESTURE_NONE != 0 || Gesture::GESTURE_PINCH_OUT != 512) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #18 failed");
         }
         // 19. CameraMode
         if (CameraMode::CAMERA_CUSTOM != 0 || CameraMode::CAMERA_THIRD_PERSON != 4) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #19 failed");
         }
         // 20. CameraProjection
         if (CameraProjection::CAMERA_PERSPECTIVE != 0 || CameraProjection::CAMERA_ORTHOGRAPHIC != 1) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #20 failed");
         }
         // 21. NPatchLayout
         if (NPatchLayout::NPATCH_NINE_PATCH != 0 || NPatchLayout::NPATCH_THREE_PATCH_HORIZONTAL != 2) {
-            return false;
+            Assert::fail("TestEnums::test_raylib_enums check #21 failed");
         }
-        return true;
     }
 
-    public static bool test_rlgl_enums() {
+    @Test
+    @Order(203)
+    public static void test_rlgl_enums() {
         // 22. rlGlVersion
         if (rlGlVersion::RL_OPENGL_11 != 1 || rlGlVersion::RL_OPENGL_ES_30 != 6) {
-            return false;
+            Assert::fail("TestEnums::test_rlgl_enums check #1 failed");
         }
         // 23. rlTraceLogLevel
         if (rlTraceLogLevel::RL_LOG_ALL != 0 || rlTraceLogLevel::RL_LOG_NONE != 7) {
-            return false;
+            Assert::fail("TestEnums::test_rlgl_enums check #2 failed");
         }
         // 24. rlPixelFormat
         if (rlPixelFormat::RL_PIXELFORMAT_UNCOMPRESSED_GRAYSCALE != 1 || rlPixelFormat::RL_PIXELFORMAT_COMPRESSED_ASTC_8x8_RGBA != 24) {
-            return false;
+            Assert::fail("TestEnums::test_rlgl_enums check #3 failed");
         }
         // 25. rlTextureFilter
         if (rlTextureFilter::RL_TEXTURE_FILTER_POINT != 0 || rlTextureFilter::RL_TEXTURE_FILTER_ANISOTROPIC_16X != 5) {
-            return false;
+            Assert::fail("TestEnums::test_rlgl_enums check #4 failed");
         }
         // 26. rlBlendMode
         if (rlBlendMode::RL_BLEND_ALPHA != 0 || rlBlendMode::RL_BLEND_CUSTOM_SEPARATE != 7) {
-            return false;
+            Assert::fail("TestEnums::test_rlgl_enums check #5 failed");
         }
         // 27. rlShaderLocationIndex
         if (rlShaderLocationIndex::RL_SHADER_LOC_VERTEX_POSITION != 0 || rlShaderLocationIndex::RL_SHADER_LOC_MAP_BRDF != 25) {
-            return false;
+            Assert::fail("TestEnums::test_rlgl_enums check #6 failed");
         }
         // 28. rlShaderUniformDataType
         if (rlShaderUniformDataType::RL_SHADER_UNIFORM_FLOAT != 0 || rlShaderUniformDataType::RL_SHADER_UNIFORM_SAMPLER2D != 12) {
-            return false;
+            Assert::fail("TestEnums::test_rlgl_enums check #7 failed");
         }
         // 29. rlShaderAttributeDataType
         if (rlShaderAttributeDataType::RL_SHADER_ATTRIB_FLOAT != 0 || rlShaderAttributeDataType::RL_SHADER_ATTRIB_VEC4 != 3) {
-            return false;
+            Assert::fail("TestEnums::test_rlgl_enums check #8 failed");
         }
         // 30. rlFramebufferAttachType
         if (rlFramebufferAttachType::RL_ATTACHMENT_COLOR_CHANNEL0 != 0 || rlFramebufferAttachType::RL_ATTACHMENT_STENCIL != 200) {
-            return false;
+            Assert::fail("TestEnums::test_rlgl_enums check #9 failed");
         }
         // 31. rlFramebufferAttachTextureType
         if (rlFramebufferAttachTextureType::RL_ATTACHMENT_CUBEMAP_POSITIVE_X != 0 || rlFramebufferAttachTextureType::RL_ATTACHMENT_RENDERBUFFER != 200) {
-            return false;
+            Assert::fail("TestEnums::test_rlgl_enums check #10 failed");
         }
         // 32. rlCullMode
         if (rlCullMode::RL_CULL_FACE_FRONT != 0 || rlCullMode::RL_CULL_FACE_BACK != 1) {
-            return false;
+            Assert::fail("TestEnums::test_rlgl_enums check #11 failed");
         }
-        return true;
     }
 }

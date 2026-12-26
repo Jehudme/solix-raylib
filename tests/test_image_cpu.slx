@@ -1,15 +1,13 @@
+package raylib.tests;
+
 import raylib.*;
+import solix_test.*;
 
+@TestSuite("Image CPU")
 public class TestImageCpu {
-    public static int32 run_all_tests() {
-        if (!TestImageCpu::test_gen_images()) { return 1; }
-        if (!TestImageCpu::test_image_transforms_and_colors()) { return 2; }
-        if (!TestImageCpu::test_image_drawing()) { return 3; }
-        if (!TestImageCpu::test_image_io_and_palette()) { return 4; }
-        return 0;
-    }
-
-    public static bool test_gen_images() {
+    @Test
+    @Order(501)
+    public static void test_gen_images() {
         Image i1 = GenImageColor(8, 8, Color::RED);
         Image i2 = GenImageGradientLinear(8, 8, 0, Color::RED, Color::BLUE);
         Image i3 = GenImageGradientRadial(8, 8, (float32)0.5, Color::WHITE, Color::BLACK);
@@ -22,9 +20,9 @@ public class TestImageCpu {
         if (!IsImageValid(i1) || !IsImageValid(i2) || !IsImageValid(i3) || !IsImageValid(i4)
             || !IsImageValid(i5) || !IsImageValid(i6) || !IsImageValid(i7) || !IsImageValid(i8)
             || !IsImageValid(i9)) {
-            return false;
+            Assert::fail("TestImageCpu::test_gen_images check #1 failed");
         }
-        if (GetImageColor(i1, 0, 0) != Color::RED) { return false; }
+        if (GetImageColor(i1, 0, 0) != Color::RED) { Assert::fail("TestImageCpu::test_gen_images check #2 failed"); }
         UnloadImage(i1);
         UnloadImage(i2);
         UnloadImage(i3);
@@ -34,15 +32,16 @@ public class TestImageCpu {
         UnloadImage(i7);
         UnloadImage(i8);
         UnloadImage(i9);
-        return true;
     }
 
-    public static bool test_image_transforms_and_colors() {
+    @Test
+    @Order(502)
+    public static void test_image_transforms_and_colors() {
         Image base = GenImageColor(8, 8, Color::RED);
         Image copy = ImageCopy(base);
         Image sub = ImageFromImage(base, new Rectangle(0, 0, 4, 4));
         Image ch = ImageFromChannel(base, 0);
-        if (!IsImageValid(copy) || !IsImageValid(sub) || !IsImageValid(ch)) { return false; }
+        if (!IsImageValid(copy) || !IsImageValid(sub) || !IsImageValid(ch)) { Assert::fail("TestImageCpu::test_image_transforms_and_colors check #1 failed"); }
 
         ImageFormat(copy, PixelFormat::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
         ImageToPOT(copy, Color::BLANK);
@@ -82,10 +81,11 @@ public class TestImageCpu {
         UnloadImage(copy);
         UnloadImage(sub);
         UnloadImage(ch);
-        return true;
     }
 
-    public static bool test_image_drawing() {
+    @Test
+    @Order(503)
+    public static void test_image_drawing() {
         Image dst = GenImageColor(32, 32, Color::BLACK);
         Image src = GenImageColor(4, 4, Color::WHITE);
         ImageClearBackground(dst, Color::DARKGRAY);
@@ -127,29 +127,29 @@ public class TestImageCpu {
 
         UnloadImage(src);
         UnloadImage(dst);
-        return true;
     }
 
-    public static bool test_image_io_and_palette() {
+    @Test
+    @Order(504)
+    public static void test_image_io_and_palette() {
         Image img = GenImageChecked(8, 8, 2, 2, Color::RED, Color::BLUE);
         uint64 colors = LoadImageColors(img);
-        if (colors == (uint64)0) { return false; }
+        if (colors == (uint64)0) { Assert::fail("TestImageCpu::test_image_io_and_palette check #1 failed"); }
         UnloadImageColors(colors);
 
         int32[] pal_count = new int32[1];
         uint64 pal = LoadImagePalette(img, 8, pal_count);
-        if (pal == (uint64)0 || pal_count[0] <= 0) { return false; }
+        if (pal == (uint64)0 || pal_count[0] <= 0) { Assert::fail("TestImageCpu::test_image_io_and_palette check #2 failed"); }
         UnloadImagePalette(pal);
 
         Rectangle alpha_rec = GetImageAlphaBorder(img, (float32)0.5);
-        if (alpha_rec.width <= (float32)0.0) { return false; }
+        if (alpha_rec.width <= (float32)0.0) { Assert::fail("TestImageCpu::test_image_io_and_palette check #3 failed"); }
 
         int32[] file_size = new int32[1];
         uint64 mem_png = ExportImageToMemory(img, ".png", file_size);
-        if (mem_png == (uint64)0 || file_size[0] <= 0) { return false; }
+        if (mem_png == (uint64)0 || file_size[0] <= 0) { Assert::fail("TestImageCpu::test_image_io_and_palette check #4 failed"); }
         MemFree(mem_png);
 
         UnloadImage(img);
-        return true;
     }
 }

@@ -41,8 +41,8 @@ profiles:
         docker: false
 
   test:
-    entrypoint: TestRunner::test
     optimization_level: 0
+    strip_dead_code: false
     inline_threshold: 8
     debug_symbols: true
     static: false
@@ -53,6 +53,16 @@ profiles:
       - host
     pre_compile:
       - python3 scripts/prepare_bindings.py
+    dependencies:
+      solix:
+        version: "4.0.1"
+        profile: release
+        visibility: public
+        github: "Jehudme/solix-standart"
+      solix_test:
+        version: "0.1.0"
+        profile: release
+        github: "Jehudme/solix-test"
     natives:
       raylib:
         profile: release

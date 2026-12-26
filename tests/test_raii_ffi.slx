@@ -1,102 +1,102 @@
+package raylib.tests;
+
 import raylib.*;
+import solix_test.*;
 
+@TestSuite("RAII & FFI")
 public class TestRaiiFfi {
-    public static int32 run_all_tests() {
-        if (!TestRaiiFfi::test_managed_image()) { return 1; }
-        if (!TestRaiiFfi::test_managed_other_wrappers()) { return 2; }
-        if (!TestRaiiFfi::test_empty_array_and_null_ffi_safety()) { return 3; }
-        if (!TestRaiiFfi::test_headless_state_and_rlgl()) { return 4; }
-        return 0;
-    }
-
-    public static bool test_managed_image() {
+    @Test
+    @Order(701)
+    public static void test_managed_image() {
         ManagedImage empty_img = new ManagedImage(new Image());
-        if (empty_img.is_valid()) { return false; }
+        if (empty_img.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_image check #1 failed"); }
         empty_img.dispose();
-        if (empty_img.is_valid()) { return false; }
+        if (empty_img.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_image check #2 failed"); }
 
         ManagedImage null_img = new ManagedImage(null);
-        if (null_img.is_valid()) { return false; }
+        if (null_img.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_image check #3 failed"); }
         null_img.dispose();
 
         ManagedImage img = new ManagedImage(GenImageColor(4, 4, Color::BLUE));
-        if (!img.is_valid()) { return false; }
+        if (!img.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_image check #4 failed"); }
         Image raw = img.get();
-        if (raw.width != 4 || raw.height != 4) { return false; }
+        if (raw.width != 4 || raw.height != 4) { Assert::fail("TestRaiiFfi::test_managed_image check #5 failed"); }
         img.dispose();
 
         ManagedImage rel_img = new ManagedImage(GenImageColor(2, 2, Color::GREEN));
         Image released = rel_img.release();
-        if (!IsImageValid(released)) { return false; }
+        if (!IsImageValid(released)) { Assert::fail("TestRaiiFfi::test_managed_image check #6 failed"); }
         UnloadImage(released);
         rel_img.dispose();
 
         ManagedImage missing = ManagedImage::load("/tmp/nonexistent_solix_image_12345.png");
-        if (missing.is_valid()) { return false; }
+        if (missing.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_image check #7 failed"); }
         missing.dispose();
-        return true;
     }
 
-    public static bool test_managed_other_wrappers() {
+    @Test
+    @Order(702)
+    public static void test_managed_other_wrappers() {
         ManagedTexture mt = new ManagedTexture(new Texture2D());
-        if (mt.is_valid()) { return false; }
+        if (mt.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #1 failed"); }
         Texture2D t_got = mt.get();
         Texture2D t_rel = mt.release();
-        if (t_got.id != (uint32)0 || t_rel.id != (uint32)0) { return false; }
+        if (t_got.id != (uint32)0 || t_rel.id != (uint32)0) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #2 failed"); }
         mt.dispose();
-        if (mt.is_valid()) { return false; }
+        if (mt.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #3 failed"); }
 
         ManagedRenderTexture mrt = new ManagedRenderTexture(new RenderTexture2D());
-        if (mrt.is_valid()) { return false; }
+        if (mrt.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #4 failed"); }
         RenderTexture2D rt_got = mrt.get();
         RenderTexture2D rt_rel = mrt.release();
-        if (rt_got.id != (uint32)0 || rt_rel.id != (uint32)0) { return false; }
+        if (rt_got.id != (uint32)0 || rt_rel.id != (uint32)0) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #5 failed"); }
         mrt.dispose();
-        if (mrt.is_valid()) { return false; }
+        if (mrt.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #6 failed"); }
 
         ManagedShader msh = new ManagedShader(new Shader());
-        if (msh.is_valid()) { return false; }
+        if (msh.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #7 failed"); }
         Shader sh_got = msh.get();
         Shader sh_rel = msh.release();
-        if (sh_got.id != (uint32)0 || sh_rel.id != (uint32)0) { return false; }
+        if (sh_got.id != (uint32)0 || sh_rel.id != (uint32)0) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #8 failed"); }
         msh.dispose();
-        if (msh.is_valid()) { return false; }
+        if (msh.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #9 failed"); }
 
         ManagedFont mf = new ManagedFont(new Font());
-        if (mf.is_valid()) { return false; }
+        if (mf.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #10 failed"); }
         Font f_got = mf.get();
         Font f_rel = mf.release();
-        if (f_got.glyphCount != 0 || f_rel.glyphCount != 0) { return false; }
+        if (f_got.glyphCount != 0 || f_rel.glyphCount != 0) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #11 failed"); }
         mf.dispose();
-        if (mf.is_valid()) { return false; }
+        if (mf.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #12 failed"); }
 
         ManagedModel mmod = new ManagedModel(new Model());
-        if (mmod.is_valid()) { return false; }
+        if (mmod.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #13 failed"); }
         Model mod_got = mmod.get();
         Model mod_rel = mmod.release();
-        if (mod_got.meshCount != 0 || mod_rel.meshCount != 0) { return false; }
+        if (mod_got.meshCount != 0 || mod_rel.meshCount != 0) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #14 failed"); }
         mmod.dispose();
-        if (mmod.is_valid()) { return false; }
+        if (mmod.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #15 failed"); }
 
         ManagedSound msnd = new ManagedSound(new Sound());
-        if (msnd.is_valid()) { return false; }
+        if (msnd.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #16 failed"); }
         Sound snd_got = msnd.get();
         Sound snd_rel = msnd.release();
-        if (snd_got.frameCount != (uint32)0 || snd_rel.frameCount != (uint32)0) { return false; }
+        if (snd_got.frameCount != (uint32)0 || snd_rel.frameCount != (uint32)0) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #17 failed"); }
         msnd.dispose();
-        if (msnd.is_valid()) { return false; }
+        if (msnd.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #18 failed"); }
 
         ManagedMusic mmus = new ManagedMusic(new Music());
-        if (mmus.is_valid()) { return false; }
+        if (mmus.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #19 failed"); }
         Music mus_got = mmus.get();
         Music mus_rel = mmus.release();
-        if (mus_got.frameCount != (uint32)0 || mus_rel.frameCount != (uint32)0) { return false; }
+        if (mus_got.frameCount != (uint32)0 || mus_rel.frameCount != (uint32)0) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #20 failed"); }
         mmus.dispose();
-        if (mmus.is_valid()) { return false; }
-        return true;
+        if (mmus.is_valid()) { Assert::fail("TestRaiiFfi::test_managed_other_wrappers check #21 failed"); }
     }
 
-    public static bool test_empty_array_and_null_ffi_safety() {
+    @Test
+    @Order(703)
+    public static void test_empty_array_and_null_ffi_safety() {
         uint8[] empty_u8 = new uint8[0];
         int32[] empty_i32 = new int32[0];
         Vector2[] empty_v2 = new Vector2[0];
@@ -110,15 +110,15 @@ public class TestRaiiFfi {
         if (decomp_empty != (uint64)0) { MemFree(decomp_empty); }
 
         string b64_empty = EncodeDataBase64(empty_u8, 0, out_sz);
-        if (b64_empty == null) { return false; }
+        if (b64_empty == null) { Assert::fail("TestRaiiFfi::test_empty_array_and_null_ffi_safety check #1 failed"); }
 
         uint32 crc_empty = ComputeCRC32(empty_u8, 0);
-        if (crc_empty != (uint32)0) { return false; }
+        if (crc_empty != (uint32)0) { Assert::fail("TestRaiiFfi::test_empty_array_and_null_ffi_safety check #2 failed"); }
 
-        if (CheckCollisionPointPoly(Vector2::ZERO, empty_v2, 0)) { return false; }
-        if (!TextIsEqual(TextJoin(empty_str, 0, ","), "")) { return false; }
+        if (CheckCollisionPointPoly(Vector2::ZERO, empty_v2, 0)) { Assert::fail("TestRaiiFfi::test_empty_array_and_null_ffi_safety check #3 failed"); }
+        if (!TextIsEqual(TextJoin(empty_str, 0, ","), "")) { Assert::fail("TestRaiiFfi::test_empty_array_and_null_ffi_safety check #4 failed"); }
         string utf_empty = LoadUTF8(empty_i32, 0);
-        if (utf_empty != null) { return false; }
+        if (utf_empty != null) { Assert::fail("TestRaiiFfi::test_empty_array_and_null_ffi_safety check #5 failed"); }
 
         Image img = GenImageColor(4, 4, Color::WHITE);
         ImageDrawLineStrip(img, empty_v2, 0, Color::RED);
@@ -133,29 +133,29 @@ public class TestRaiiFfi {
         UnloadCodepoints((uint64)0);
         UnloadRandomSequence((uint64)0);
         UnloadFileData((uint64)0);
-        if (FileExists(null)) { return false; }
-        if (DirectoryExists(null)) { return false; }
-        return true;
+        if (FileExists(null)) { Assert::fail("TestRaiiFfi::test_empty_array_and_null_ffi_safety check #6 failed"); }
+        if (DirectoryExists(null)) { Assert::fail("TestRaiiFfi::test_empty_array_and_null_ffi_safety check #7 failed"); }
     }
 
-    public static bool test_headless_state_and_rlgl() {
-        if (IsWindowReady()) { return false; }
-        if (IsAudioDeviceReady()) { return false; }
-        if (GetTime() < 0.0 || GetFrameTime() < (float32)0.0 || GetFPS() < 0) { return false; }
-        if (GetMasterVolume() < (float32)0.0) { return false; }
+    @Test
+    @Order(704)
+    public static void test_headless_state_and_rlgl() {
+        if (IsWindowReady()) { Assert::fail("TestRaiiFfi::test_headless_state_and_rlgl check #1 failed"); }
+        if (IsAudioDeviceReady()) { Assert::fail("TestRaiiFfi::test_headless_state_and_rlgl check #2 failed"); }
+        if (GetTime() < 0.0 || GetFrameTime() < (float32)0.0 || GetFPS() < 0) { Assert::fail("TestRaiiFfi::test_headless_state_and_rlgl check #3 failed"); }
+        if (GetMasterVolume() < (float32)0.0) { Assert::fail("TestRaiiFfi::test_headless_state_and_rlgl check #4 failed"); }
 
-        if (rlGetVersion() < 0) { return false; }
+        if (rlGetVersion() < 0) { Assert::fail("TestRaiiFfi::test_headless_state_and_rlgl check #5 failed"); }
         if (TextLength(rlGetPixelFormatName((uint32)PixelFormat::PIXELFORMAT_UNCOMPRESSED_R8G8B8A8)) == (uint32)0) {
-            return false;
+            Assert::fail("TestRaiiFfi::test_headless_state_and_rlgl check #6 failed");
         }
-        if (rlGetCullDistanceNear() <= 0.0 || rlGetCullDistanceFar() <= 0.0) { return false; }
-        if (rlIsStereoRenderEnabled()) { return false; }
-        if (rlGetFramebufferWidth() < 0 || rlGetFramebufferHeight() < 0) { return false; }
+        if (rlGetCullDistanceNear() <= 0.0 || rlGetCullDistanceFar() <= 0.0) { Assert::fail("TestRaiiFfi::test_headless_state_and_rlgl check #7 failed"); }
+        if (rlIsStereoRenderEnabled()) { Assert::fail("TestRaiiFfi::test_headless_state_and_rlgl check #8 failed"); }
+        if (rlGetFramebufferWidth() < 0 || rlGetFramebufferHeight() < 0) { Assert::fail("TestRaiiFfi::test_headless_state_and_rlgl check #9 failed"); }
 
         AutomationEventList ael = LoadAutomationEventList(null);
         SetAutomationEventList(ael);
         SetAutomationEventBaseFrame(0);
         UnloadAutomationEventList(ael);
-        return true;
     }
 }

@@ -1,103 +1,95 @@
+package raylib.tests;
+
 import raylib.*;
+import solix_test.*;
 
+@TestSuite("Raygui")
 public class TestRaygui {
-    public static int32 run_all_tests() {
-        if (!TestRaygui::test_constants_and_enums()) {
-            return 1;
-        }
-        if (!TestRaygui::test_structs()) {
-            return 2;
-        }
-        if (!TestRaygui::test_state_and_style_headless()) {
-            return 3;
-        }
-        if (!TestRaygui::test_widgets_in_window()) {
-            return 4;
-        }
-        return 0;
-    }
-
-    public static bool test_constants_and_enums() {
+    @Test
+    @Order(801)
+    public static void test_constants_and_enums() {
         if (RAYGUI_VERSION_MAJOR != 5 || RAYGUI_VERSION_MINOR != 0 || RAYGUI_VERSION_PATCH != 0) {
-            return false;
+            Assert::fail("TestRaygui::test_constants_and_enums check #1 failed");
         }
         if (!TextIsEqual(RAYGUI_VERSION, "5.0")) {
-            return false;
+            Assert::fail("TestRaygui::test_constants_and_enums check #2 failed");
         }
         if (RAYGUI_ICON_SIZE != 16 || RAYGUI_ICON_MAX_ICONS != 512 || RAYGUI_ICON_DATA_ELEMENTS != 8) {
-            return false;
+            Assert::fail("TestRaygui::test_constants_and_enums check #3 failed");
         }
         if (RAYGUI_MAX_CONTROLS != 16 || RAYGUI_MAX_PROPS_BASE != 16 || RAYGUI_MAX_PROPS_EXTENDED != 8) {
-            return false;
+            Assert::fail("TestRaygui::test_constants_and_enums check #4 failed");
         }
 
         // Verify all 21 raygui enums
-        if (GuiResult::RESULT_NONE != 0 || GuiResult::RESULT_TAB_CLOSE != 4) { return false; }
-        if (GuiState::STATE_NORMAL != 0 || GuiState::STATE_FOCUSED != 1 || GuiState::STATE_PRESSED != 2 || GuiState::STATE_DISABLED != 3) { return false; }
-        if (GuiTextAlignment::TEXT_ALIGN_LEFT != 0 || GuiTextAlignment::TEXT_ALIGN_CENTER != 1 || GuiTextAlignment::TEXT_ALIGN_RIGHT != 2) { return false; }
-        if (GuiTextAlignmentVertical::TEXT_ALIGN_TOP != 0 || GuiTextAlignmentVertical::TEXT_ALIGN_MIDDLE != 1 || GuiTextAlignmentVertical::TEXT_ALIGN_BOTTOM != 2) { return false; }
-        if (GuiTextWrapMode::TEXT_WRAP_NONE != 0 || GuiTextWrapMode::TEXT_WRAP_WORD != 2) { return false; }
-        if (GuiControl::DEFAULT != 0 || GuiControl::BUTTON != 2 || GuiControl::TEXTBOX != 9 || GuiControl::STATUSBAR != 15) { return false; }
-        if (GuiControlProperty::BORDER_COLOR_NORMAL != 0 || GuiControlProperty::BASEPROP16 != 15) { return false; }
-        if (GuiDefaultProperty::TEXT_SIZE != 16 || GuiDefaultProperty::EXTPROP08 != 23) { return false; }
-        if (GuiToggleProperty::GROUP_PADDING != 16 || GuiToggleProperty::GROUP_WIDTH_FULL != 17) { return false; }
-        if (GuiSliderProperty::SLIDER_WIDTH != 16 || GuiSliderProperty::SLIDER_PADDING != 17) { return false; }
-        if (GuiProgressBarProperty::PROGRESS_PADDING != 16 || GuiProgressBarProperty::PROGRESS_SIDE != 17) { return false; }
-        if (GuiScrollBarProperty::ARROWS_SIZE != 16 || GuiScrollBarProperty::SCROLL_SPEED != 21) { return false; }
-        if (GuiCheckBoxProperty::CHECK_PADDING != 16) { return false; }
-        if (GuiComboBoxProperty::COMBO_BUTTON_WIDTH != 16 || GuiComboBoxProperty::COMBO_BUTTON_SPACING != 17) { return false; }
-        if (GuiDropdownBoxProperty::ARROW_PADDING != 16 || GuiDropdownBoxProperty::DROPDOWN_ROLL_UP != 19) { return false; }
-        if (GuiTextBoxProperty::TEXT_READONLY != 16) { return false; }
-        if (GuiValueBoxProperty::SPINNER_BUTTON_WIDTH != 16 || GuiValueBoxProperty::SPINNER_BUTTON_SPACING != 17) { return false; }
-        if (GuiTabBarProperty::TAB_ITEMS_WIDTH != 16 || GuiTabBarProperty::TAB_LINE_SIDE != 18) { return false; }
-        if (GuiListViewProperty::LIST_ITEMS_HEIGHT != 16 || GuiListViewProperty::LIST_ITEMS_BORDER_WIDTH != 21) { return false; }
-        if (GuiColorPickerProperty::COLOR_SELECTOR_SIZE != 16 || GuiColorPickerProperty::HUEBAR_SELECTOR_OVERFLOW != 20) { return false; }
-        if (GuiIconName::ICON_NONE != 0 || GuiIconName::ICON_FILETYPE_ICON != 256) { return false; }
-        return true;
+        if (GuiResult::RESULT_NONE != 0 || GuiResult::RESULT_TAB_CLOSE != 4) { Assert::fail("TestRaygui::test_constants_and_enums check #5 failed"); }
+        if (GuiState::STATE_NORMAL != 0 || GuiState::STATE_FOCUSED != 1 || GuiState::STATE_PRESSED != 2 || GuiState::STATE_DISABLED != 3) { Assert::fail("TestRaygui::test_constants_and_enums check #6 failed"); }
+        if (GuiTextAlignment::TEXT_ALIGN_LEFT != 0 || GuiTextAlignment::TEXT_ALIGN_CENTER != 1 || GuiTextAlignment::TEXT_ALIGN_RIGHT != 2) { Assert::fail("TestRaygui::test_constants_and_enums check #7 failed"); }
+        if (GuiTextAlignmentVertical::TEXT_ALIGN_TOP != 0 || GuiTextAlignmentVertical::TEXT_ALIGN_MIDDLE != 1 || GuiTextAlignmentVertical::TEXT_ALIGN_BOTTOM != 2) { Assert::fail("TestRaygui::test_constants_and_enums check #8 failed"); }
+        if (GuiTextWrapMode::TEXT_WRAP_NONE != 0 || GuiTextWrapMode::TEXT_WRAP_WORD != 2) { Assert::fail("TestRaygui::test_constants_and_enums check #9 failed"); }
+        if (GuiControl::DEFAULT != 0 || GuiControl::BUTTON != 2 || GuiControl::TEXTBOX != 9 || GuiControl::STATUSBAR != 15) { Assert::fail("TestRaygui::test_constants_and_enums check #10 failed"); }
+        if (GuiControlProperty::BORDER_COLOR_NORMAL != 0 || GuiControlProperty::BASEPROP16 != 15) { Assert::fail("TestRaygui::test_constants_and_enums check #11 failed"); }
+        if (GuiDefaultProperty::TEXT_SIZE != 16 || GuiDefaultProperty::EXTPROP08 != 23) { Assert::fail("TestRaygui::test_constants_and_enums check #12 failed"); }
+        if (GuiToggleProperty::GROUP_PADDING != 16 || GuiToggleProperty::GROUP_WIDTH_FULL != 17) { Assert::fail("TestRaygui::test_constants_and_enums check #13 failed"); }
+        if (GuiSliderProperty::SLIDER_WIDTH != 16 || GuiSliderProperty::SLIDER_PADDING != 17) { Assert::fail("TestRaygui::test_constants_and_enums check #14 failed"); }
+        if (GuiProgressBarProperty::PROGRESS_PADDING != 16 || GuiProgressBarProperty::PROGRESS_SIDE != 17) { Assert::fail("TestRaygui::test_constants_and_enums check #15 failed"); }
+        if (GuiScrollBarProperty::ARROWS_SIZE != 16 || GuiScrollBarProperty::SCROLL_SPEED != 21) { Assert::fail("TestRaygui::test_constants_and_enums check #16 failed"); }
+        if (GuiCheckBoxProperty::CHECK_PADDING != 16) { Assert::fail("TestRaygui::test_constants_and_enums check #17 failed"); }
+        if (GuiComboBoxProperty::COMBO_BUTTON_WIDTH != 16 || GuiComboBoxProperty::COMBO_BUTTON_SPACING != 17) { Assert::fail("TestRaygui::test_constants_and_enums check #18 failed"); }
+        if (GuiDropdownBoxProperty::ARROW_PADDING != 16 || GuiDropdownBoxProperty::DROPDOWN_ROLL_UP != 19) { Assert::fail("TestRaygui::test_constants_and_enums check #19 failed"); }
+        if (GuiTextBoxProperty::TEXT_READONLY != 16) { Assert::fail("TestRaygui::test_constants_and_enums check #20 failed"); }
+        if (GuiValueBoxProperty::SPINNER_BUTTON_WIDTH != 16 || GuiValueBoxProperty::SPINNER_BUTTON_SPACING != 17) { Assert::fail("TestRaygui::test_constants_and_enums check #21 failed"); }
+        if (GuiTabBarProperty::TAB_ITEMS_WIDTH != 16 || GuiTabBarProperty::TAB_LINE_SIDE != 18) { Assert::fail("TestRaygui::test_constants_and_enums check #22 failed"); }
+        if (GuiListViewProperty::LIST_ITEMS_HEIGHT != 16 || GuiListViewProperty::LIST_ITEMS_BORDER_WIDTH != 21) { Assert::fail("TestRaygui::test_constants_and_enums check #23 failed"); }
+        if (GuiColorPickerProperty::COLOR_SELECTOR_SIZE != 16 || GuiColorPickerProperty::HUEBAR_SELECTOR_OVERFLOW != 20) { Assert::fail("TestRaygui::test_constants_and_enums check #24 failed"); }
+        if (GuiIconName::ICON_NONE != 0 || GuiIconName::ICON_FILETYPE_ICON != 256) { Assert::fail("TestRaygui::test_constants_and_enums check #25 failed"); }
     }
 
-    public static bool test_structs() {
+    @Test
+    @Order(802)
+    public static void test_structs() {
         GuiStyleProp prop_default = new GuiStyleProp();
         if (prop_default.controlId != (uint16)0 || prop_default.propertyId != (uint16)0 || prop_default.propertyValue != 0) {
-            return false;
+            Assert::fail("TestRaygui::test_structs check #1 failed");
         }
         GuiStyleProp prop = new GuiStyleProp((uint16)GuiControl::BUTTON, (uint16)GuiControlProperty::BORDER_WIDTH, 2);
         if (prop.controlId != (uint16)GuiControl::BUTTON || prop.propertyId != (uint16)GuiControlProperty::BORDER_WIDTH || prop.propertyValue != 2) {
-            return false;
+            Assert::fail("TestRaygui::test_structs check #2 failed");
         }
-        return true;
     }
 
-    public static bool test_state_and_style_headless() {
+    @Test
+    @Order(803)
+    public static void test_state_and_style_headless() {
         // Lock / unlock
         if (GuiIsLocked()) {
-            return false;
+            Assert::fail("TestRaygui::test_state_and_style_headless check #1 failed");
         }
         GuiLock();
         if (!GuiIsLocked()) {
-            return false;
+            Assert::fail("TestRaygui::test_state_and_style_headless check #2 failed");
         }
         GuiUnlock();
         if (GuiIsLocked()) {
-            return false;
+            Assert::fail("TestRaygui::test_state_and_style_headless check #3 failed");
         }
 
         // State enable / disable / set / get
         if (GuiGetState() != GuiState::STATE_NORMAL) {
-            return false;
+            Assert::fail("TestRaygui::test_state_and_style_headless check #4 failed");
         }
         GuiSetState(GuiState::STATE_FOCUSED);
         if (GuiGetState() != GuiState::STATE_FOCUSED) {
-            return false;
+            Assert::fail("TestRaygui::test_state_and_style_headless check #5 failed");
         }
         GuiSetState(GuiState::STATE_NORMAL);
         GuiDisable();
         if (GuiGetState() != GuiState::STATE_DISABLED) {
-            return false;
+            Assert::fail("TestRaygui::test_state_and_style_headless check #6 failed");
         }
         GuiEnable();
         if (GuiGetState() != GuiState::STATE_NORMAL) {
-            return false;
+            Assert::fail("TestRaygui::test_state_and_style_headless check #7 failed");
         }
 
         // Alpha & icon scale
@@ -109,25 +101,26 @@ public class TestRaygui {
         // Icons & Tooltip
         uint64 icons_ptr = GuiGetIcons();
         if (icons_ptr == (uint64)0) {
-            return false;
+            Assert::fail("TestRaygui::test_state_and_style_headless check #8 failed");
         }
         string icon_label = GuiIconText(GuiIconName::ICON_OK_TICK, "Save");
         if (TextLength(icon_label) == (uint32)0) {
-            return false;
+            Assert::fail("TestRaygui::test_state_and_style_headless check #9 failed");
         }
         GuiEnableTooltip();
         GuiSetTooltip("Tooltip smoke test");
         GuiDisableTooltip();
         GuiSetTooltip("");
-        return true;
     }
 
-    public static bool test_widgets_in_window() {
+    @Test
+    @Order(804)
+    public static void test_widgets_in_window() {
         SetConfigFlags(ConfigFlags::FLAG_WINDOW_HIDDEN);
         InitWindow(640, 480, "Solix Raygui Test");
         if (!IsWindowReady()) {
             CloseWindow();
-            return false;
+            Assert::fail("TestRaygui::test_widgets_in_window check #1 failed");
         }
 
         GuiLoadStyleDefault();
@@ -136,24 +129,24 @@ public class TestRaygui {
         GuiSetStyle(GuiControl::DEFAULT, GuiDefaultProperty::TEXT_SIZE, 20);
         if (GuiGetStyle(GuiControl::DEFAULT, GuiDefaultProperty::TEXT_SIZE) != 20) {
             CloseWindow();
-            return false;
+            Assert::fail("TestRaygui::test_widgets_in_window check #2 failed");
         }
         GuiSetStyle(GuiControl::BUTTON, GuiControlProperty::BORDER_WIDTH, 3);
         if (GuiGetStyle(GuiControl::BUTTON, GuiControlProperty::BORDER_WIDTH) != 3) {
             CloseWindow();
-            return false;
+            Assert::fail("TestRaygui::test_widgets_in_window check #3 failed");
         }
         GuiLoadStyleDefault();
         Font gui_font = GuiGetFont();
         if (gui_font == null) {
             CloseWindow();
-            return false;
+            Assert::fail("TestRaygui::test_widgets_in_window check #4 failed");
         }
         GuiSetFont(gui_font);
 
         if (GuiGetTextWidth("Hello") <= 0) {
             CloseWindow();
-            return false;
+            Assert::fail("TestRaygui::test_widgets_in_window check #5 failed");
         }
 
         bool ok = true;
@@ -292,6 +285,6 @@ public class TestRaygui {
 
         EndDrawing();
         CloseWindow();
-        return ok;
+        Assert::is_true(ok, "TestRaygui::test_widgets_in_window failed");
     }
 }
