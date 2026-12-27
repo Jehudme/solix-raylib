@@ -22,14 +22,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev
 
-      - name: Install Solix toolchain (dev)
+      - name: Install Solix toolchain (latest)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.solix/bin" /tmp/solix-extract
           ASSET_URL=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
-            "https://api.github.com/repos/Jehudme/solix-language/releases/tags/dev" \
+            "https://api.github.com/repos/Jehudme/solix-language/releases/latest" \
             | grep -Eo 'https://[^"]+solix-toolchain-x86_64-unknown-linux-gnu\.tar\.(gz|xz)' | head -n1)
           if [ -z "$ASSET_URL" ]; then
             echo "Failed to resolve Linux Solix dev asset URL" >&2
@@ -77,14 +77,14 @@ jobs:
           }
           python3 --version
 
-      - name: Install Solix toolchain (dev)
+      - name: Install Solix toolchain (latest)
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = "Stop"
           $headers = @{ Authorization = "Bearer $env:GH_TOKEN" }
-          $release = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/Jehudme/solix-language/releases/tags/dev"
+          $release = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/Jehudme/solix-language/releases/latest"
           $asset = $release.assets | Where-Object { $_.name -eq "solix-toolchain-x86_64-pc-windows-msvc.zip" } | Select-Object -First 1
           if (-not $asset) { throw "Failed to resolve Windows Solix dev asset URL" }
           $zipPath = Join-Path $env:RUNNER_TEMP "solix-win.zip"
@@ -129,22 +129,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Solix toolchain (dev or v3.10.0 fallback)
+      - name: Install Solix toolchain (latest)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.solix/bin" /tmp/solix-extract
-          ASSET_URL=""
-          for TAG in dev v3.10.0; do
-            ASSET_URL=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
-              "https://api.github.com/repos/Jehudme/solix-language/releases/tags/${TAG}" \
-              | grep -Eo 'https://[^"]+solix-toolchain-aarch64-apple-darwin\.tar\.(gz|xz)' | head -n1 || true)
-            if [ -n "$ASSET_URL" ]; then
-              echo "Using Solix toolchain from tag: ${TAG}"
-              break
-            fi
-          done
+          ASSET_URL=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/Jehudme/solix-language/releases/latest" \
+            | grep -Eo 'https://[^"]+solix-toolchain-aarch64-apple-darwin\.tar\.(gz|xz)' | head -n1 || true)
           if [ -z "$ASSET_URL" ]; then
             echo "Failed to resolve macOS Solix asset URL" >&2
             exit 1
