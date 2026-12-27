@@ -101,6 +101,10 @@ else()
 
     set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 
+    if(UNIX AND NOT APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+        add_compile_options(-march=x86-64 -mtune=generic)
+    endif()
+
     FetchContent_MakeAvailable(raylib)
 
     FetchContent_GetProperties(raygui)
