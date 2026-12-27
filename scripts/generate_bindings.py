@@ -3816,7 +3816,7 @@ def main() -> None:
             print(f"Error: Schema file not found at '{api_path}'", file=sys.stderr)
             sys.exit(1)
         with open(api_path, "r", encoding="utf-8", errors="replace") as schema_file:
-            api_schemas.append(json.load(schema_file))
+            api_schemas.append(json.load(schema_file, strict=False))
 
     api_data = merge_api_schemas(api_schemas)
 
